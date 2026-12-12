@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DEVELOPPEUR
+  LECTEUR
+}
+
+enum Environment {
+  DEV
+  TEST
+  PROD
+}
+
+enum AuditAction {
+  CREATION_PROJET
+  AJOUT_SECRET
+  MODIFICATION_SECRET
+  SUPPRESSION_SECRET
+  REVELATION_SECRET
+  AJOUT_MEMBRE
+  RETRAIT_MEMBRE
+  DEPART_VOLONTAIRE
+  CHANGEMENT_ROLE
+  ACCES_PROJET
+  CONSULTATION_JOURNAL
+}
+
+enum AuditResult {
+  REUSSI
+  REFUSE
+}
+
+enum NotificationType {
+  SECRET_MODIFIE
+  AJOUT_AU_PROJET
+  ROLE_CHANGE
+  SECRETS_A_CHANGER
+}
+
+model User {
+  id             String         @id @default(uuid()) @db.Uuid
+  nom            String         @db.VarChar(120)
+  email          String         @unique @db.VarChar(320)
+  motDePasseHash String         @db.VarChar(255)
+  memberships    Membership[]
+  auditActions   AuditLog[]
+  alertsFor      Alert[]        @relation("DepartedUser")
+  notifications  Notification[]
+
+  @@map("utilisateurs")
+}
+
+model Project {
+  id           String       @id @default(uuid()) @db.Uuid
+  nom          String       @db.VarChar(160)
+  dateCreation DateTime     @default(now()) @db.Timestamptz(3)
+  memberships  Membership[]
+  secrets      Secret[]
+  auditLogs    AuditLog[]
+  alerts       Alert[]
+
+  @@map("projets")
+}
+
+model Membership {
+  id           String   @id @default(uuid()) @db.Uuid
+  utilisateurId String  @db.Uuid
+  projetId     String   @db.Uuid
+  role         Role
+  dateAjout    DateTime @default(now()) @db.Timestamptz(3)
+  utilisateur  User     @relation(fields: [utilisateurId], references: [id], onDelete: Restrict)
+  projet       Project  @relation(fields: [projetId], references: [id], onDelete: Restrict)
+
+  @@unique([utilisateurId, projetId])
+  @@index([projetId, role])
+  @@map("membres")
+}
+
+model Secret {
+  id              String        @id @default(uuid()) @db.Uuid
+  projetId        String        @db.Uuid
+  nom             String        @db.VarChar(160)
+  environnement   Environment
+  valeurChiffree  String        @db.Text
+  iv              String        @db.VarChar(64)
+  tag             String        @db.VarChar(64)
+  dateCreation    DateTime      @default(now()) @db.Timestamptz(3)
+  dateModification DateTime?    @db.Timestamptz(3)
+  projet          Project       @relation(fields: [projetId], references: [id], onDelete: Restrict)
+  auditLogs       AuditLog[]
+  alertLinks      AlertSecret[]
+
+  @@unique([projetId, environnement, nom])
+  @@index([projetId, environnement])
+  @@map("secrets")
+}
+
+model AuditLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  projetId       String       @db.Uuid
+  auteurId       String       @db.Uuid
+  type           AuditAction
+  cible          String       @db.VarChar(255)
+  secretId       String?      @db.Uuid
+  environnement  Environment?
+  detail         String?      @db.Text
+  dateHeure      DateTime     @default(now()) @db.Timestamptz(3)
+  resultat       AuditResult
+  projet         Project      @relation(fields: [projetId], references: [id], onDelete: Restrict)
+  auteur         User         @relation(fields: [auteurId], references: [id], onDelete: Restrict)
+  secret         Secret?      @relation(fields: [secretId], references: [id], onDelete: SetNull)
+
+  @@index([projetId, dateHeure])
+  @@index([auteurId, dateHeure])
+  @@index([secretId])
+  @@map("actions_journal")
+}
+
+model Alert {
+  id             String        @id @default(uuid()) @db.Uuid
+  projetId       String        @db.Uuid
+  utilisateurId  String        @db.Uuid
+  dateCreation   DateTime      @default(now()) @db.Timestamptz(3)
+  projet         Project       @relation(fields: [projetId], references: [id], onDelete: Restrict)
+  utilisateur    User          @relation("DepartedUser", fields: [utilisateurId], references: [id], onDelete: Restrict)
+  secrets        AlertSecret[]
+
+  @@index([projetId, dateCreation])
+  @@index([utilisateurId])
+  @@map("alertes")
+}
+
+model AlertSecret {
+  alerteId String @db.Uuid
+  secretId String @db.Uuid
+  alerte   Alert  @relation(fields: [alerteId], references: [id], onDelete: Cascade)
+  secret   Secret @relation(fields: [secretId], references: [id], onDelete: Restrict)
+
+  @@id([alerteId, secretId])
+  @@index([secretId])
+  @@map("alertes_secrets")
+}
+
+model Notification {
+  id            String           @id @default(uuid()) @db.Uuid
+  utilisateurId String           @db.Uuid
+  type          NotificationType
+  message       String           @db.Text
+  dateCreation  DateTime         @default(now()) @db.Timestamptz(3)
+  lue           Boolean          @default(false)
+  utilisateur   User             @relation(fields: [utilisateurId], references: [id], onDelete: Restrict)
+
+  @@index([utilisateurId, lue, dateCreation])
+  @@map("notifications")
+}
