@@ -96,6 +96,8 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
   docker:                         # Job : construire et scanner les images
     needs: [test, secrets-scan, sast, dependency-scan]   # Attend que ces jobs réussissent , a ajouter frontend  uand Vite sera là
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: valeur-factice-ci   # utilisée seulement par le pipeline
     steps:
       - uses: actions/checkout@v7
       - name: Valider le fichier Compose
