@@ -1,0 +1,114 @@
+name: CI                          # Nom affiché dans l'onglet Actions
+
+on:                               # Événements qui lancent le workflow
+  pull_request:                   # Une pull request est ouverte ou mise à jour...
+    branches: [main, dev]         # ...vers main ou dev
+  push:                           # Du code arrive sur une branche (ex. après une fusion)...
+    branches: [main, dev]         # ...sur main ou dev
+
+permissions:                      # Droits du jeton (clé temporaire) donné au workflow par GitHub pour accéder au dépôt
+  contents: read                  # Lecture du code seulement (moindre privilège)
+
+jobs:                             # Liste des travaux ; chacun a sa propre machine neuve
+
+  build:                          # Job 1 : vérifier que le backend s'installe
+    runs-on: ubuntu-latest        # Système de la machine qui exécute le job
+    defaults:                     # Réglages communs aux étapes du job
+      run:                        # Pour toutes les commandes "run"
+        working-directory: backend  # Les exécuter dans le dossier backend
+    steps:                        # Étapes, exécutées de haut en bas
+      - uses: actions/checkout@v7       # "uses" = action prête à l'emploi : copie le dépôt
+      - uses: actions/setup-node@v7     # Installe Node.js
+        with:                           # Paramètres de l'action
+          node-version: '26'            # Version de Node voulue (LTS actuelle)
+      - name: Installer les dépendances   # Titre affiché dans les logs
+        run: npm ci                     # Installe exactement les versions de package-lock.json
+      - name: Construire
+        run: npm run build --if-present   # Lance le script "build" seulement s'il existe
+
+  test:                           # Job 2 : lancer les tests
+    needs: build                  # Ne démarre que si build a réussi
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:                        # Machine neuve : on recommence la préparation
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Générer les fichiers Prisma
+        run: npx prisma generate
+      - name: Lancer les tests
+        run: npm test              # Lance le script "test" de package.json
+
+  #frontend:   #a remettre quand Vite sera là.                     # Job : vérifier le frontend (Vite)
+    #runs-on: ubuntu-latest
+    #defaults:
+     # run:
+     #   working-directory: frontend   # Les commandes s'exécutent dans frontend
+    #steps:
+     # - uses: actions/checkout@v7
+      #- uses: actions/setup-node@v7
+       # with:
+        #  node-version: '26'
+     # - run: npm ci                   # Installe les versions de package-lock.json
+      #- run: npm run build            # Vite construit le site dans le dossier dist
+      #- run: npm test --if-present    # Lance les tests seulement s'ils existent
+
+  secrets-scan:                   # Job 3 : chercher des mots de passe ou des clés
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # Récupère tout l'historique, pas seulement le dernier commit
+      - name: Gitleaks
+        run: |                    # "|" = plusieurs lignes de commande possibles
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose
+        # --rm : supprime le conteneur à la fin ; -v : donne accès au dépôt
+        # --redact : masque les secrets dans les logs ; --verbose : détaille les résultats
+
+  sast:                           # Job 4 : analyser ton code sans l'exécuter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Semgrep
+        run: |
+          docker run --rm -v "$PWD:/src" semgrep/semgrep:1.187.0 semgrep scan --config p/default
+        # --config p/default : jeu de règles standard
+        # Signale sans bloquer ; ajouter --error plus tard pour bloquer
+
+  dependency-scan:                # Job 5 : chercher des failles dans les bibliothèques
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trivy
+        # Version désignée par son identifiant de commit, qui ne peut pas être déplacé
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs           # fs = analyser les fichiers du dépôt
+          scan-ref: .             # "." = tout le dépôt
+          severity: CRITICAL      # Ne montrer que les failles critiques
+          exit-code: '0'          # 0 = signale sans bloquer ; '1' = bloque
+
+  docker:                         # Job : construire et scanner les images
+    needs: [test, secrets-scan, sast, dependency-scan]   # Attend que ces jobs réussissent , a ajouter frontend  uand Vite sera là
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: valeur-factice-ci   # utilisée seulement par le pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - name: Valider le fichier Compose
+        run: docker compose config --quiet   # --quiet : n'affiche que les erreurs
+      - name: Construire les images
+        run: docker compose build            # Utilise les Dockerfile déclarés dans Compose
+      - name: Scanner les images
+        run: |
+          # "config --images" liste les images ; la boucle les scanne une par une
+          for image in $(docker compose config --images); do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.71.2 image --severity CRITICAL "$image"
+          done
+        # -v ...docker.sock : permet à Trivy de lire les images construites
+        # Signale sans bloquer ; ajouter --exit-code 1 plus tard pour bloquer
