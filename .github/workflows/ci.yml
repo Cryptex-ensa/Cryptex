@@ -44,7 +44,7 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
       - name: Lancer les tests
         run: npm test              # Lance le script "test" de package.json
 
-  frontend:                # Job : vérifier le frontend (Vite)
+  frontend:                    # Job : vérifier le frontend (Vite)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,7 +53,7 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '22'
       - run: npm ci                   # Installe les versions de package-lock.json
       - run: npm run build            # Vite construit le site dans le dossier dist
       - run: npm test --if-present    # Lance les tests seulement s'ils existent
