@@ -1,31 +1,40 @@
 services:
-  db:
-    image: postgres:17-alpine
+  database:
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER:-cryptex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-cryptex}
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - cryptex_postgres_data:/var/lib/postgresql/data
     networks: [backend-net]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cryptex} -d ${POSTGRES_DB:-cryptex}"]
       interval: 5s
+      timeout: 3s
       retries: 10
-    # Aucun port publié : la base est invisible depuis l'extérieur
+    # Aucun port publié : seule l'API peut joindre la base
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cryptex}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}@database:5432/${POSTGRES_DB:-cryptex}?schema=public
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:
-      db:
+      database:
         condition: service_healthy
-    ports: ["127.0.0.1:3000:3000"]
+    command: ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
     networks: [backend-net, frontend-net]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -34,9 +43,10 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:3000/api
+        VITE_API_URL: http://localhost:${API_PORT:-3000}/api
     restart: unless-stopped
-    ports: ["127.0.0.1:5173:8080"]
+    ports:
+      - "127.0.0.1:5173:8080"
     depends_on: [backend]
     networks: [frontend-net]
     security_opt: ["no-new-privileges:true"]
@@ -51,4 +61,4 @@ networks:
   frontend-net:
 
 volumes:
-  db_data:
+  cryptex_postgres_data:
