@@ -21,14 +21,25 @@ Gestionnaire de secrets web — projet Agile, ENSA Tanger (Génie Informatique 4
 - Commits : `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:` + numéro du ticket
 
 ## Installation et exécution
-_À compléter après la mise en place de Docker (CRY-40)._
+Prérequis : Docker Desktop.
 
-En attendant, pour lancer le front :
-```bash
-cd frontend
-npm install
-npm run dev
-```
+1. Copier `.env.example` en `.env` et remplacer chaque valeur par une valeur aléatoire :
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+2. Lancer l'application :
+   ```bash
+   docker compose up --build
+   ```
+3. Ouvrir http://localhost:5173
+
+| Service | Adresse |
+|---|---|
+| Front-end | http://localhost:5173 |
+| API (back-end) | http://localhost:3000/api |
+| PostgreSQL | non accessible depuis l'extérieur (réseau interne Docker) |
 
 ## Sécurité
-Aucun secret réel dans le dépôt : les variables sensibles vont dans `.env` (ignoré par Git), un `.env.example` montre le format.
+- Aucun secret réel dans le dépôt : les variables sensibles vont dans `.env` (ignoré par Git), `.env.example` montre le format.
+- Conteneurs sans droits root, base de données isolée, ports accessibles uniquement depuis la machine locale.
+- Gitleaks vérifie à chaque push qu'aucun secret n'est versionné.
