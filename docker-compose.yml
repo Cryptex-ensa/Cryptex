@@ -1,23 +1,29 @@
 services:
   database:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cryptex}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
       POSTGRES_DB: ${POSTGRES_DB:-cryptex}
-    ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - cryptex_postgres_data:/var/lib/postgresql/data
+    networks: [backend-net]
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cryptex} -d ${POSTGRES_DB:-cryptex}"]
       interval: 5s
       timeout: 3s
       retries: 10
+    # Aucun port publié : seule l'API peut joindre la base
 
   backend:
     build:
       context: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 3000
@@ -29,6 +35,30 @@ services:
       database:
         condition: service_healthy
     command: ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
+    networks: [backend-net, frontend-net]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-3000}/api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on: [backend]
+    networks: [frontend-net]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+
+networks:
+  backend-net:
+    internal: true
+  frontend-net:
 
 volumes:
   cryptex_postgres_data:
