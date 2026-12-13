@@ -20,7 +20,7 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
       - uses: actions/checkout@v7       # "uses" = action prête à l'emploi : copie le dépôt
       - uses: actions/setup-node@v7     # Installe Node.js
         with:                           # Paramètres de l'action
-          node-version: '26'            # Version de Node voulue (LTS actuelle)
+          node-version: '22'            # Même version que les Dockerfile
       - name: Installer les dépendances   # Titre affiché dans les logs
         run: npm ci                     # Installe exactement les versions de package-lock.json
       - name: Construire
@@ -36,7 +36,7 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '22'
       - name: Installer les dépendances
         run: npm ci
       - name: Générer les fichiers Prisma
