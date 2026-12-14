@@ -44,19 +44,19 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
       - name: Lancer les tests
         run: npm test              # Lance le script "test" de package.json
 
-  #frontend:   #a remettre quand Vite sera là.                     # Job : vérifier le frontend (Vite)
-    #runs-on: ubuntu-latest
-    #defaults:
-     # run:
-     #   working-directory: frontend   # Les commandes s'exécutent dans frontend
-    #steps:
-     # - uses: actions/checkout@v7
-      #- uses: actions/setup-node@v7
-       # with:
-        #  node-version: '26'
-     # - run: npm ci                   # Installe les versions de package-lock.json
-      #- run: npm run build            # Vite construit le site dans le dossier dist
-      #- run: npm test --if-present    # Lance les tests seulement s'ils existent
+  frontend:                    # Job : vérifier le frontend (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend   # Les commandes s'exécutent dans frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci                   # Installe les versions de package-lock.json
+      - run: npm run build            # Vite construit le site dans le dossier dist
+      - run: npm test --if-present    # Lance les tests seulement s'ils existent
 
   secrets-scan:                   # Job 3 : chercher des mots de passe ou des clés
     runs-on: ubuntu-latest
@@ -94,7 +94,7 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
           exit-code: '0'          # 0 = signale sans bloquer ; '1' = bloque
 
   docker:                         # Job : construire et scanner les images
-    needs: [test, secrets-scan, sast, dependency-scan]   # Attend que ces jobs réussissent , a ajouter frontend  uand Vite sera là
+    needs: [test, secrets-scan, frontend, sast, dependency-scan]   # Attend que ces jobs réussissent , a ajouter frontend  uand Vite sera là
     runs-on: ubuntu-latest
     env:
       POSTGRES_PASSWORD: valeur-factice-ci   # utilisée seulement par le pipeline
