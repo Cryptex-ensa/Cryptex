@@ -1,12 +1,10 @@
-import { env } from '../config/env.js';
-
 export function errorHandler(error, _request, response, _next) {
   if (response.headersSent) return;
 
   const status = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599
     ? error.status
     : 500;
-  const message = status >= 500 && env.NODE_ENV === 'production'
+  const message = status >= 500
     ? 'Une erreur interne est survenue.'
     : (error.message || 'Une erreur interne est survenue.');
 
