@@ -1,5 +1,6 @@
-//ces tests utilisent la base cryptex_test. Ils ne doivent pas être
-//  exécutés contre la base de développement.
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
+//ces tests utilisent la base cryptex_test. Ils ne doivent pas Ãªtre
+//  exÃ©cutÃ©s contre la base de dÃ©veloppement.
 
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -12,7 +13,7 @@ import { uniqueEmail } from '../../helpers/auth-test-data.js';
 
 describe('INTEGRATION - Connexion avec PostgreSQL', () => {
   let email;
-  const password = 'REMOVED_TEST_PASSWORD';
+  const password = testPassword;
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -35,7 +36,7 @@ describe('INTEGRATION - Connexion avec PostgreSQL', () => {
     await prisma.$disconnect();
   });
 
-  it('connecte un utilisateur réellement enregistré', async () => {
+  it('connecte un utilisateur rÃ©ellement enregistrÃ©', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email, motDePasse: password });
@@ -44,7 +45,7 @@ describe('INTEGRATION - Connexion avec PostgreSQL', () => {
     expect(response.body.jeton).toBeDefined();
   });
 
-  it('vérifie le JWT retourné', async () => {
+  it('vÃ©rifie le JWT retournÃ©', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email, motDePasse: password });
@@ -84,3 +85,4 @@ describe('INTEGRATION - Connexion avec PostgreSQL', () => {
     expect(response.status).toBe(401);
   });
 });
+

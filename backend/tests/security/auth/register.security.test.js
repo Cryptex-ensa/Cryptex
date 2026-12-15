@@ -1,3 +1,4 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
@@ -24,13 +25,13 @@ describe('SECURITY - Inscription', () => {
     await prisma.$disconnect();
   });
 
-  it('refuse une tentative de mass assignment du rôle ADMIN', async () => {
+  it('refuse une tentative de mass assignment du rÃ´le ADMIN', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send({
         nom: 'Attacker',
         email: uniqueEmail(),
-        motDePasse: 'REMOVED_TEST_PASSWORD',
+        motDePasse: testPassword,
         role: 'ADMIN',
       });
 
@@ -40,7 +41,7 @@ describe('SECURITY - Inscription', () => {
   it('ne stocke pas le mot de passe en clair', async () => {
     const email = uniqueEmail();
     createdEmails.push(email);
-    const password = 'REMOVED_TEST_PASSWORD';
+    const password = testPassword;
 
     await request(app)
       .post('/auth/register')
@@ -58,7 +59,7 @@ describe('SECURITY - Inscription', () => {
     expect(await bcrypt.compare(password, user.motDePasseHash)).toBe(true);
   });
 
-  it('ne retourne pas de données sensibles', async () => {
+  it('ne retourne pas de donnÃ©es sensibles', async () => {
     const email = uniqueEmail();
     createdEmails.push(email);
     const response = await request(app)
@@ -66,7 +67,7 @@ describe('SECURITY - Inscription', () => {
       .send({
         nom: 'Security User',
         email,
-        motDePasse: 'REMOVED_TEST_PASSWORD',
+        motDePasse: testPassword,
       });
 
     expect(response.body).not.toHaveProperty('motDePasse');
@@ -74,39 +75,40 @@ describe('SECURITY - Inscription', () => {
     expect(response.body).not.toHaveProperty('role');
   });
 
-  it('refuse une chaîne qui ressemble à une injection SQL dans le champ email', async () => {
+  it('refuse une chaÃ®ne qui ressemble Ã  une injection SQL dans le champ email', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send({
         nom: 'SQL Attacker',
         email: "' OR 1=1 --",
-        motDePasse: 'REMOVED_TEST_PASSWORD',
+        motDePasse: testPassword,
       });
 
     expect(response.status).toBe(400);
   });
 
-  it('refuse un email de plus de 320 caractères', async () => {
+  it('refuse un email de plus de 320 caractÃ¨res', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send({
         nom: 'Long Email',
         email: `${'a'.repeat(310)}@example.com`,
-        motDePasse: 'REMOVED_TEST_PASSWORD',
+        motDePasse: testPassword,
       });
 
     expect(response.status).toBe(400);
   });
 
-  it('refuse un mot de passe dépassant 72 octets', async () => {
+  it('refuse un mot de passe dÃ©passant 72 octets', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send({
         nom: 'Long Password',
         email: uniqueEmail(),
-        motDePasse: 'é'.repeat(37),
+        motDePasse: 'Ã©'.repeat(37),
       });
 
     expect(response.status).toBe(400);
   });
 });
+

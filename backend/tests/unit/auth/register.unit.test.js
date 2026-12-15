@@ -1,11 +1,12 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 
-// 409 représente un conflit, par exemple un e-mail déjà utilisé.
-// 400 représente des données invalides.
-// 500 représente une erreur interne.
+// 409 reprÃ©sente un conflit, par exemple un e-mail dÃ©jÃ  utilisÃ©.
+// 400 reprÃ©sente des donnÃ©es invalides.
+// 500 reprÃ©sente une erreur interne.
 
 const { findUnique, create } = vi.hoisted(() => ({
   findUnique: vi.fn(),
@@ -24,14 +25,14 @@ import { app } from '../../../src/app.js';
 const validUser = {
   nom: 'Ada Lovelace',
   email: 'ada@example.com',
-  motDePasse: 'REMOVED_TEST_PASSWORD',
+  motDePasse: testPassword,
 };
 
 describe('UNIT - Inscription', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     findUnique.mockResolvedValue(null);  //simule un e-mail inexistant.
-    create.mockImplementation(async ({ data }) => ({ //simule la création d'un utilisateur.
+    create.mockImplementation(async ({ data }) => ({ //simule la crÃ©ation d'un utilisateur.
       id: 'test-user-id',
       nom: data.nom,
       email: data.email,
@@ -89,11 +90,11 @@ describe('UNIT - Inscription', () => {
     const hash = create.mock.calls[0][0].data.motDePasseHash;
 
     expect(hash).not.toBe(validUser.motDePasse);
-    //vérifie que le hash correspond au mot de passe
+    //vÃ©rifie que le hash correspond au mot de passe
     expect(await bcrypt.compare(validUser.motDePasse, hash)).toBe(true);
   });
 
-  it('refuse un email déjà utilisé', async () => {
+  it('refuse un email dÃ©jÃ  utilisÃ©', async () => {
     findUnique.mockResolvedValue({ id: 'existing-id' });
 
     const response = await request(app)
@@ -113,7 +114,7 @@ describe('UNIT - Inscription', () => {
     expect(response.body).not.toHaveProperty('motDePasse');
   });
 
-  it('refuse les propriétés supplémentaires', async () => {
+  it('refuse les propriÃ©tÃ©s supplÃ©mentaires', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send({ ...validUser, role: 'ADMIN' });
@@ -122,7 +123,7 @@ describe('UNIT - Inscription', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('transforme une erreur inattendue en erreur 500 générique', async () => {
+  it('transforme une erreur inattendue en erreur 500 gÃ©nÃ©rique', async () => {
     create.mockRejectedValue(new Error('Database internal detail'));
 
     const response = await request(app)
@@ -133,3 +134,4 @@ describe('UNIT - Inscription', () => {
     expect(response.text).not.toContain('Database internal detail');
   });
 });
+

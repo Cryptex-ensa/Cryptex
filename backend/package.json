@@ -12,7 +12,7 @@
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "test": "vitest run --configLoader native",
+    "test": "vitest run --configLoader native --no-file-parallelism",
     "test:watch": "vitest",
     "test:unit": "vitest run --configLoader native tests/unit",
     "test:functional": "vitest run --configLoader native tests/functional",

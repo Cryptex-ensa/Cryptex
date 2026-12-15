@@ -1,3 +1,4 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
@@ -18,7 +19,7 @@ vi.mock('../../../src/services/prisma.js', () => ({
 
 import { app } from '../../../src/app.js';
 
-const password = 'REMOVED_TEST_PASSWORD';
+const password = testPassword;
 
 let user;
 
@@ -90,7 +91,7 @@ describe('UNIT - Connexion', () => {
     expect(response.status).toBe(400);
   });
 
-  it('retourne un JWT signé et valide', async () => {
+  it('retourne un JWT signÃ© et valide', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email: 'ada@example.com', motDePasse: password });
@@ -104,7 +105,7 @@ describe('UNIT - Connexion', () => {
     expect(payload.id).toBe(user.id);
   });
 
-  it('expire le JWT après une heure', async () => {
+  it('expire le JWT aprÃ¨s une heure', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email: 'ada@example.com', motDePasse: password });
@@ -113,7 +114,7 @@ describe('UNIT - Connexion', () => {
 
     expect(payload.exp - payload.iat).toBe(3600);
   });
-  it('utilise le même message pour un email inconnu et un mauvais mot de passe', async () => {
+  it('utilise le mÃªme message pour un email inconnu et un mauvais mot de passe', async () => {
   findUnique
     .mockResolvedValueOnce(null)
     .mockResolvedValueOnce(user);
@@ -148,3 +149,4 @@ describe('UNIT - Connexion', () => {
     expect(payload).not.toHaveProperty('motDePasseHash');
   });
 });
+

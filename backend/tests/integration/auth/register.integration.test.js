@@ -1,3 +1,4 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
@@ -18,7 +19,7 @@ describe('INTEGRATION - Inscription avec PostgreSQL', () => {
     await prisma.$disconnect();
   });
 
-  it('enregistre réellement un utilisateur dans PostgreSQL', async () => {
+  it('enregistre rÃ©ellement un utilisateur dans PostgreSQL', async () => {
     const email = uniqueEmail();
 
     const response = await request(app)
@@ -26,7 +27,7 @@ describe('INTEGRATION - Inscription avec PostgreSQL', () => {
       .send({
         nom: 'Integration User',
         email,
-        motDePasse: 'REMOVED_TEST_PASSWORD',
+        motDePasse: testPassword,
       });
 
     expect(response.status).toBe(201);
@@ -42,7 +43,7 @@ describe('INTEGRATION - Inscription avec PostgreSQL', () => {
 
   it('stocke un hash bcrypt et jamais le mot de passe brut', async () => {
     const email = uniqueEmail();
-    const password = 'REMOVED_TEST_PASSWORD';
+    const password = testPassword;
 
     await request(app)
       .post('/auth/register')
@@ -60,13 +61,13 @@ describe('INTEGRATION - Inscription avec PostgreSQL', () => {
     expect(await bcrypt.compare(password, user.motDePasseHash)).toBe(true);
   });
 
-  it('empêche deux inscriptions avec le même email', async () => {
+  it('empÃªche deux inscriptions avec le mÃªme email', async () => {
     const email = uniqueEmail();
 
     const payload = {
       nom: 'Duplicate User',
       email,
-      motDePasse: 'REMOVED_TEST_PASSWORD',
+      motDePasse: testPassword,
     };
 
     const first = await request(app)
@@ -87,13 +88,13 @@ describe('INTEGRATION - Inscription avec PostgreSQL', () => {
     expect(count).toBe(1);
   });
 
-  it('gère deux inscriptions concurrentes avec le même email', async () => {
+  it('gÃ¨re deux inscriptions concurrentes avec le mÃªme email', async () => {
     const email = uniqueEmail();
 
     const payload = {
       nom: 'Concurrent User',
       email,
-      motDePasse: 'REMOVED_TEST_PASSWORD',
+      motDePasse: testPassword,
     };
 
     const responses = await Promise.all([
@@ -111,3 +112,4 @@ describe('INTEGRATION - Inscription avec PostgreSQL', () => {
     expect(count).toBe(1);
   });
 });
+

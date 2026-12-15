@@ -1,4 +1,5 @@
-//Ces tests vérifient le comportement HTTP de l'application, notamment 
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
+//Ces tests vÃ©rifient le comportement HTTP de l'application, notamment 
 // les codes de statut, le format JSON et les erreurs produites par Express
 
 
@@ -19,7 +20,7 @@ import { app } from '../../../src/app.js';
 const data = {
   nom: 'Ada Lovelace',
   email: 'ada@example.com',
-  motDePasse: 'REMOVED_TEST_PASSWORD',
+  motDePasse: testPassword,
 };
 
 describe('FUNCTIONAL - POST /auth/register', () => {
@@ -33,7 +34,7 @@ describe('FUNCTIONAL - POST /auth/register', () => {
     }));
   });
 
-  it('retourne HTTP 201 pour une inscription réussie', async () => {
+  it('retourne HTTP 201 pour une inscription rÃ©ussie', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send(data);
@@ -42,7 +43,7 @@ describe('FUNCTIONAL - POST /auth/register', () => {
     expect(response.headers['content-type']).toContain('application/json');
   });
 
-  it('retourne HTTP 400 si les données sont invalides', async () => {
+  it('retourne HTTP 400 si les donnÃ©es sont invalides', async () => {
     const response = await request(app)
       .post('/auth/register')
       .send({ email: 'incorrect' });
@@ -51,7 +52,7 @@ describe('FUNCTIONAL - POST /auth/register', () => {
     expect(response.body.error.code).toBe('REQUEST_ERROR');
   });
 
-  it('retourne HTTP 409 si le compte existe déjà', async () => {
+  it('retourne HTTP 409 si le compte existe dÃ©jÃ ', async () => {
     findUnique.mockResolvedValue({ id: 'existing-user' });
 
     const response = await request(app)
@@ -61,7 +62,7 @@ describe('FUNCTIONAL - POST /auth/register', () => {
     expect(response.status).toBe(409);
   });
 
-  it('gère un JSON mal formé', async () => {
+  it('gÃ¨re un JSON mal formÃ©', async () => {
     const response = await request(app)
       .post('/auth/register')
       .set('Content-Type', 'application/json')
@@ -70,7 +71,7 @@ describe('FUNCTIONAL - POST /auth/register', () => {
     expect(response.status).toBe(400);
   });
 
-  it('refuse une requête avec un corps trop volumineux', async () => {
+  it('refuse une requÃªte avec un corps trop volumineux', async () => {
     const response = await request(app)
       .post('/auth/register')
       .set('Content-Type', 'application/json')
@@ -79,11 +80,11 @@ describe('FUNCTIONAL - POST /auth/register', () => {
         nom: 'A'.repeat(20000),
       });
 
-    // express.json est configuré avec une limite de 16 KB.
+    // express.json est configurÃ© avec une limite de 16 KB.
     expect(response.status).toBe(413);
   });
 
-  it('ne révèle pas les détails internes de la base de données', async () => {
+  it('ne rÃ©vÃ¨le pas les dÃ©tails internes de la base de donnÃ©es', async () => {
     create.mockRejectedValue(
       new Error('Internal database connection information')
     );
@@ -96,3 +97,4 @@ describe('FUNCTIONAL - POST /auth/register', () => {
     expect(response.text).not.toContain('Internal database');
   });
 });
+

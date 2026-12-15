@@ -1,3 +1,4 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
@@ -17,7 +18,7 @@ describe('SECURITY - Connexion', () => {
   beforeEach(() => {
   resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
 });
-  const password = 'REMOVED_TEST_PASSWORD';
+  const password = testPassword;
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -43,7 +44,7 @@ describe('SECURITY - Connexion', () => {
   await prisma.$disconnect();
 });
 
-  it('utilise le même message pour un email inconnu et un mauvais mot de passe', async () => {
+  it('utilise le mÃªme message pour un email inconnu et un mauvais mot de passe', async () => {
     const unknown = await request(app)
       .post('/auth/login')
       .send({
@@ -63,18 +64,18 @@ describe('SECURITY - Connexion', () => {
     expect(unknown.body).toEqual(wrong.body);
   });
 
-  it('refuse un mot de passe dépassant 72 octets', async () => {
+  it('refuse un mot de passe dÃ©passant 72 octets', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({
         email,
-        motDePasse: 'é'.repeat(37),
+        motDePasse: 'Ã©'.repeat(37),
       });
 
     expect(response.status).toBe(400);
   });
 
-  it('limite les tentatives de connexion incorrectes à cinq', async () => {
+  it('limite les tentatives de connexion incorrectes Ã  cinq', async () => {
     resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
 
     for (let i = 0; i < 5; i++) {
@@ -100,7 +101,7 @@ describe('SECURITY - Connexion', () => {
     resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
   });
 
-  it('réinitialise le compteur après une connexion réussie', async () => {
+  it('rÃ©initialise le compteur aprÃ¨s une connexion rÃ©ussie', async () => {
     resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
 
     for (let i = 0; i < 4; i++) {
@@ -136,7 +137,7 @@ describe('SECURITY - Connexion', () => {
     resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
   });
 
-  it('rejette un jeton signé avec un mauvais secret', async () => {
+  it('rejette un jeton signÃ© avec un mauvais secret', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email, motDePasse: password });
@@ -146,7 +147,7 @@ describe('SECURITY - Connexion', () => {
     ).toThrow();
   });
 
-it('utilise HS256 et expire le jeton après une heure', async () => {
+it('utilise HS256 et expire le jeton aprÃ¨s une heure', async () => {
   const response = await request(app)
     .post('/auth/login')
     .send({ email, motDePasse: password });
@@ -163,7 +164,7 @@ it('utilise HS256 et expire le jeton après une heure', async () => {
   expect(payload.exp - payload.iat).toBe(3600);
 });
 
-  it('ne retourne jamais le hash dans la réponse', async () => {
+  it('ne retourne jamais le hash dans la rÃ©ponse', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email, motDePasse: password });
@@ -172,3 +173,4 @@ it('utilise HS256 et expire le jeton après une heure', async () => {
     expect(response.text).not.toContain(password);
   });
 });
+
