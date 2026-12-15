@@ -1,3 +1,4 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +10,7 @@ const API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:3000';
 
 describe('E2E - Parcours complet authentification', () => {
   const createdEmails = [];
-  const password = 'REMOVED_TEST_PASSWORD';
+  const password = testPassword;
 
   afterAll(async () => {
     if (createdEmails.length > 0) {
@@ -27,7 +28,7 @@ describe('E2E - Parcours complet authentification', () => {
     const email = `e2e-${randomUUID()}@example.com`;
     createdEmails.push(email);
 
-    // Étape 1 : inscription
+    // Ã‰tape 1 : inscription
     const registerResponse = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -45,7 +46,7 @@ describe('E2E - Parcours complet authentification', () => {
     expect(registeredUser.email).toBe(email);
     expect(registeredUser.id).toBeDefined();
 
-    // Étape 2 : vérifier la création en base
+    // Ã‰tape 2 : vÃ©rifier la crÃ©ation en base
     const userInDatabase = await prisma.user.findUnique({
       where: { email },
     });
@@ -53,7 +54,7 @@ describe('E2E - Parcours complet authentification', () => {
     expect(userInDatabase).not.toBeNull();
     expect(userInDatabase.id).toBe(registeredUser.id);
 
-    // Étape 3 : connexion
+    // Ã‰tape 3 : connexion
     const loginResponse = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -69,7 +70,7 @@ describe('E2E - Parcours complet authentification', () => {
 
     expect(loginData.jeton).toBeDefined();
 
-    // Étape 4 : vérification du JWT
+    // Ã‰tape 4 : vÃ©rification du JWT
     const payload = jwt.verify(
       loginData.jeton,
       env.JWT_SECRET,
@@ -107,3 +108,4 @@ describe('E2E - Parcours complet authentification', () => {
     expect(login.status).toBe(401);
   });
 });
+

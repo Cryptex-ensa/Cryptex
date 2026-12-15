@@ -1,3 +1,4 @@
+﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
@@ -13,7 +14,7 @@ vi.mock('../../../src/services/prisma.js', () => ({
 
 import { app } from '../../../src/app.js';
 
-const password = 'REMOVED_TEST_PASSWORD';
+const password = testPassword;
 
 describe('FUNCTIONAL - POST /auth/login', () => {
   beforeEach(async () => {
@@ -51,7 +52,7 @@ describe('FUNCTIONAL - POST /auth/login', () => {
       .toBe('E-mail ou mot de passe incorrect.');
   });
 
-  it('retourne HTTP 400 si les données sont invalides', async () => {
+  it('retourne HTTP 400 si les donnÃ©es sont invalides', async () => {
     const response = await request(app)
       .post('/auth/login')
       .send({ email: 'bad-email', motDePasse: '' });
@@ -70,3 +71,4 @@ describe('FUNCTIONAL - POST /auth/login', () => {
     expect(response.body).not.toHaveProperty('motDePasseHash');
   });
 });
+
