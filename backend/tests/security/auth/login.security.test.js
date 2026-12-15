@@ -146,19 +146,22 @@ describe('SECURITY - Connexion', () => {
     ).toThrow();
   });
 
-  it('utilise HS256 et expire le jeton après une heure', async () => {
-    const response = await request(app)
-      .post('/auth/login')
-      .send({ email, motDePasse: password });
+it('utilise HS256 et expire le jeton après une heure', async () => {
+  const response = await request(app)
+    .post('/auth/login')
+    .send({ email, motDePasse: password });
 
-    const payload = jwt.verify(
-      response.body.jeton,
-      env.JWT_SECRET,
-      { algorithms: ['HS256'] }
-    );
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  expect(response.body.jeton).toBeDefined();
 
-    expect(payload.exp - payload.iat).toBe(3600);
-  });
+  const payload = jwt.verify(
+    response.body.jeton,
+    env.JWT_SECRET,
+    { algorithms: ['HS256'] }
+  );
+
+  expect(payload.exp - payload.iat).toBe(3600);
+});
 
   it('ne retourne jamais le hash dans la réponse', async () => {
     const response = await request(app)
