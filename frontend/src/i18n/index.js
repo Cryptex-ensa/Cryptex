@@ -7,6 +7,7 @@ const resources = {
       nav: {
         login: 'Se connecter',
         register: "S'inscrire",
+        logout: 'Se déconnecter',
       },
       home: {
         badge: 'PLATEFORME DE GESTION DE SECRETS · ÉQUIPES & PROJETS',
@@ -71,6 +72,7 @@ const resources = {
       nav: {
         login: 'Log in',
         register: 'Sign up',
+        logout: 'Log out',
       },
       home: {
         badge: 'SECRETS MANAGEMENT PLATFORM · TEAMS & PROJECTS',

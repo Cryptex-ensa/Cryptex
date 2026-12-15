@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import Logo from '../components/Logo'
-import ThemeToggle from '../components/ThemeToggle'
-import LanguageToggle from '../components/LanguageToggle'
+import Header from '../components/Header'
 import DataChip from '../components/DataChip'
 import RadarIllustration from '../components/RadarIllustration'
 import MarqueeStrip from '../components/MarqueeStrip'
@@ -21,19 +19,7 @@ export default function Accueil() {
         }}
       />
 
-      <header className="relative z-10 flex items-center justify-between px-6 sm:px-10 py-6 max-w-7xl mx-auto">
-        <Logo size="sm" />
-        <div className="flex items-center gap-3">
-          <LanguageToggle />
-          <ThemeToggle />
-          <Link to="/connexion" className="btn btn-ghost btn-sm hidden sm:inline-flex">
-            {t('nav.login')}
-          </Link>
-          <Link to="/inscription" className="btn btn-primary btn-sm rounded-full px-5">
-            {t('nav.register')}
-          </Link>
-        </div>
-      </header>
+      <Header />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 pt-10 pb-16 grid lg:grid-cols-2 gap-16 items-center">
         <div>
