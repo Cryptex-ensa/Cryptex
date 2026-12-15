@@ -26,23 +26,72 @@ jobs:                             # Liste des travaux ; chacun a sa propre machi
       - name: Construire
         run: npm run build --if-present   # Lance le script "build" seulement s'il existe
 
-  test:                           # Job 2 : lancer les tests
-    needs: build                  # Ne démarre que si build a réussi
+  
+  test:
+    needs: build
     runs-on: ubuntu-latest
+
     defaults:
       run:
         working-directory: backend
-    steps:                        # Machine neuve : on recommence la préparation
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: cryptex
+          POSTGRES_PASSWORD: cryptex
+          POSTGRES_DB: cryptex_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cryptex -d cryptex_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://cryptex:cryptex@localhost:5432/cryptex_test?schema=public
+      JWT_SECRET: ci-only-jwt-secret-32-characters-minimum
+      E2E_API_URL: http://127.0.0.1:3000
+
+    steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+
       - name: Installer les dépendances
         run: npm ci
-      - name: Générer les fichiers Prisma
+
+      - name: Générer Prisma
         run: npx prisma generate
-      - name: Lancer les tests
-        run: npm test              # Lance le script "test" de package.json
+
+      - name: Appliquer les migrations
+        run: npx prisma migrate deploy
+
+      - name: Démarrer le backend
+        run: |
+          npm start > /tmp/backend.log 2>&1 &
+
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:3000/health; then
+              echo "Backend opérationnel."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Échec du démarrage du backend."
+          cat /tmp/backend.log
+          exit 1
+
+      - name: Exécuter tous les tests
+        run: npm test
+          # Lance le script "test" de package.json
 
   frontend:                    # Job : vérifier le frontend (Vite)
     runs-on: ubuntu-latest

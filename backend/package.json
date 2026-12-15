@@ -9,11 +9,17 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "vitest run --configLoader native",
-    "test:watch": "vitest",
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "test": "vitest run --configLoader native --no-file-parallelism",
+    "test:watch": "vitest",
+    "test:unit": "vitest run --configLoader native tests/unit",
+    "test:functional": "vitest run --configLoader native tests/functional",
+    "test:integration": "vitest run --configLoader native tests/integration",
+    "test:security": "vitest run --configLoader native tests/security",
+    "test:e2e": "vitest run --configLoader native tests/e2e",
+    "test:coverage": "vitest run --configLoader native --coverage --no-file-parallelism"
   },
   "dependencies": {
     "@prisma/client": "6.12.0",
@@ -27,6 +33,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
     "prisma": "6.12.0",
     "supertest": "^7.1.4",
     "vitest": "^5.1.2"
