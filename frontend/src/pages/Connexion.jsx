@@ -36,6 +36,7 @@ export default function Connexion() {
         throw new Error(data?.error?.message || t('login.errorGeneric'))
       }
 
+      localStorage.setItem('cryptex-token', data.jeton)
       navigate('/')
     } catch (err) {
       setError(err.message)
