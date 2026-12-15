@@ -43,7 +43,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:${API_PORT:-3000}/api
+        VITE_API_URL: http://localhost:${API_PORT:-3000}
     restart: unless-stopped
     ports:
       - "127.0.0.1:5173:8080"
