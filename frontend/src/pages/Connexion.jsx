@@ -37,7 +37,7 @@ export default function Connexion() {
       }
 
       localStorage.setItem('cryptex-token', data.jeton)
-      navigate('/')
+      navigate('/projets')
     } catch (err) {
       setError(err.message)
     } finally {
