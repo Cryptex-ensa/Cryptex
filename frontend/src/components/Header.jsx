@@ -22,9 +22,14 @@ export default function Header() {
         <LanguageToggle />
         <ThemeToggle />
         {isAuthenticated ? (
-          <button onClick={handleLogout} className="btn btn-ghost btn-sm rounded-full px-5">
-            {t('nav.logout')}
-          </button>
+          <>
+            <Link to="/projets" className="btn btn-primary btn-sm rounded-full px-5">
+              {t('nav.projects')}
+            </Link>
+            <button onClick={handleLogout} className="btn btn-ghost btn-sm rounded-full px-5">
+              {t('nav.logout')}
+            </button>
+          </>
         ) : (
           <>
             <Link to="/connexion" className="btn btn-ghost btn-sm hidden sm:inline-flex">

@@ -26,8 +26,8 @@ test('un utilisateur peut s’inscrire puis se connecter', async ({ page }) => {
   await page.getByLabel('Mot de passe', { exact: true }).fill(motDePasse)
   await page.getByRole('button', { name: /déverrouiller/i }).click()
 
-  // redirection vers l'accueil
-  await expect(page).toHaveURL('http://localhost:5173/')
+  // redirection vers la page des projets
+  await expect(page).toHaveURL(/\/projets$/)
 })
 
 test('un mauvais mot de passe affiche une erreur à la connexion', async ({ page }) => {

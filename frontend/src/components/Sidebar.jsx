@@ -1,0 +1,130 @@
+import { useEffect } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import Logo from './Logo'
+
+function FolderIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+      <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+    </svg>
+  )
+}
+
+function ChevronIcon({ collapsed }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`transition-transform ${collapsed ? 'rotate-180' : ''}`}
+    >
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M18 6L6 18M6 6l12 12" />
+    </svg>
+  )
+}
+
+const linkBase = 'flex items-center gap-3 px-3 py-2.5 rounded-field text-sm font-medium transition-colors'
+const linkActive = 'bg-primary/10 text-primary'
+const linkInactive = 'text-base-content/60 hover:text-base-content hover:bg-base-300/50'
+
+/**
+ * Barre latérale de l'application.
+ * - Ordinateur (md+) : réductible avec la flèche (icônes seules).
+ * - Mobile : tiroir qui glisse depuis la gauche, ouvert par le hamburger de la barre du haut.
+ */
+export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) {
+  const { t } = useTranslation()
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCloseMobile()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen, onCloseMobile])
+
+  // En mobile le tiroir est toujours affiché en entier, même si la version ordinateur est réduite.
+  const showLabels = !collapsed || mobileOpen
+  const compact = !showLabels
+
+  return (
+    <>
+      {mobileOpen && (
+        <div
+          data-testid="sidebar-overlay"
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        data-collapsed={collapsed}
+        className={[
+          'fixed inset-y-0 left-0 z-50 w-64 flex flex-col gap-4 px-3 py-6 bg-base-100 border-r border-base-300',
+          'transition-transform duration-200 ease-out',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full',
+          'md:sticky md:top-0 md:h-screen md:translate-x-0 md:transition-[width]',
+          collapsed ? 'md:w-16' : 'md:w-60',
+        ].join(' ')}
+      >
+        <div className={`flex items-center px-1 mb-6 ${compact ? 'justify-center' : 'justify-between'}`}>
+          <Link to="/projets" onClick={onCloseMobile} aria-label="Cryptex">
+            <Logo size="sm" showText={showLabels} />
+          </Link>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="btn btn-ghost btn-sm btn-circle md:hidden"
+            aria-label={t('sidebar.closeMenu')}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <nav aria-label={t('sidebar.label')} className="flex flex-col gap-1 flex-1">
+          <NavLink
+            to="/projets"
+            onClick={onCloseMobile}
+            title={compact ? t('sidebar.projects') : undefined}
+            aria-label={compact ? t('sidebar.projects') : undefined}
+            className={({ isActive }) =>
+              `${linkBase} ${isActive ? linkActive : linkInactive} ${compact ? 'justify-center px-0' : ''}`
+            }
+          >
+            <FolderIcon />
+            {showLabels && <span>{t('sidebar.projects')}</span>}
+          </NavLink>
+        </nav>
+
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-controls="app-sidebar"
+          aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+          title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+          className={`hidden md:flex items-center gap-3 px-3 py-2.5 rounded-field text-sm text-base-content/60 hover:text-base-content hover:bg-base-300/50 transition-colors ${collapsed ? 'justify-center px-0' : ''}`}
+        >
+          <ChevronIcon collapsed={collapsed} />
+          {!collapsed && <span>{t('sidebar.collapse')}</span>}
+        </button>
+      </aside>
+    </>
+  )
+}

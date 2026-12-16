@@ -5,6 +5,8 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
 import { authRouter } from './routes/auth.js';
+import { projectsListRouter } from './routes/projects-list.js';
+import { projectsRouter } from './routes/projects.js';
 import { secretsCreateRouter } from './routes/secrets-create.js';
 
 export const app = express();
@@ -19,6 +21,8 @@ app.get('/health', (_request, response) => {
 });
 
 app.use('/auth', authRouter);
+app.use('/projects', projectsListRouter);
+app.use('/projects', projectsRouter);
 app.use('/projects', secretsCreateRouter);
 
 app.use(notFoundHandler);
