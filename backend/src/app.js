@@ -11,6 +11,7 @@ import { secretsCreateRouter } from './routes/secrets-create.js';
 import { secretsListRouter } from './routes/secrets-list.js';
 import { secretsRevealRouter } from './routes/secrets-reveal.js';
 import { secretsUpdateRouter } from './routes/secrets-update.js';
+import { secretsDeleteRouter } from './routes/secrets-delete.js';
 
 export const app = express();
 
@@ -30,6 +31,7 @@ app.use('/projects', secretsCreateRouter);
 app.use('/projects', secretsListRouter);
 app.use('/projects', secretsRevealRouter);
 app.use('/projects', secretsUpdateRouter);
+app.use('/projects', secretsDeleteRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

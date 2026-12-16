@@ -31,11 +31,19 @@ secretsUpdateRouter.put('/:id/secrets/:secretId', requireAuth, async (request, r
         select: { role: true },
       });
       if (!membership) {
+        const deniedSecret = await transaction.secret.findFirst({
+          where: { id: params.data.secretId, projetId: params.data.id },
+          select: { id: true, nom: true, environnement: true },
+        });
         await transaction.auditLog.create({ data: {
           projetId: params.data.id,
           auteurId: request.auth.userId,
           type: 'MODIFICATION_SECRET',
-          cible: params.data.secretId,
+          cible: deniedSecret?.nom ?? params.data.secretId,
+          ...(deniedSecret ? {
+            secretId: deniedSecret.id,
+            environnement: deniedSecret.environnement,
+          } : {}),
           resultat: 'REFUSE',
         } });
         return { forbidden: true };

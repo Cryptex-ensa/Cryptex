@@ -28,11 +28,19 @@ secretsRevealRouter.get('/:id/secrets/:secretId/reveal', requireAuth, async (req
         select: { role: true },
       });
       if (!membership) {
+        const deniedSecret = await transaction.secret.findFirst({
+          where: { id: params.data.secretId, projetId: params.data.id },
+          select: { id: true, nom: true, environnement: true },
+        });
         await transaction.auditLog.create({ data: {
           projetId: params.data.id,
           auteurId: request.auth.userId,
           type: 'REVELATION_SECRET',
-          cible: params.data.secretId,
+          cible: deniedSecret?.nom ?? params.data.secretId,
+          ...(deniedSecret ? {
+            secretId: deniedSecret.id,
+            environnement: deniedSecret.environnement,
+          } : {}),
           resultat: 'REFUSE',
         } });
         return { forbidden: true };
