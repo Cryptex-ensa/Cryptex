@@ -67,7 +67,7 @@ describe('Connexion', () => {
 
     await waitFor(() => {
       expect(localStorage.getItem('cryptex-token')).toBe('fake-jwt-token')
-      expect(mockNavigate).toHaveBeenCalledWith('/')
+      expect(mockNavigate).toHaveBeenCalledWith('/projets')
     })
   })
 

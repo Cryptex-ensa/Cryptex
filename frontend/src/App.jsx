@@ -2,6 +2,8 @@ import { Routes, Route } from 'react-router-dom'
 import Accueil from './pages/Accueil'
 import Inscription from './pages/Inscription'
 import Connexion from './pages/Connexion'
+import Projets from './pages/Projets'
+import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
   return (
@@ -9,6 +11,14 @@ export default function App() {
       <Route path="/" element={<Accueil />} />
       <Route path="/inscription" element={<Inscription />} />
       <Route path="/connexion" element={<Connexion />} />
+      <Route
+        path="/projets"
+        element={
+          <ProtectedRoute>
+            <Projets />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   )
 }
