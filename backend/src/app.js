@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.js';
 import { projectsListRouter } from './routes/projects-list.js';
 import { projectsRouter } from './routes/projects.js';
 import { secretsCreateRouter } from './routes/secrets-create.js';
+import { secretsListRouter } from './routes/secrets-list.js';
 
 export const app = express();
 
@@ -24,6 +25,7 @@ app.use('/auth', authRouter);
 app.use('/projects', projectsListRouter);
 app.use('/projects', projectsRouter);
 app.use('/projects', secretsCreateRouter);
+app.use('/projects', secretsListRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
