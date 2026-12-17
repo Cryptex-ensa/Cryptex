@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
 import RoleBadge from '../components/RoleBadge'
 import AjouterSecretModal from '../components/AjouterSecretModal'
+import ModifierSecretModal from '../components/ModifierSecretModal'
+import SupprimerSecretModal from '../components/SupprimerSecretModal'
+import SecretRow from '../components/SecretRow'
 import { fetchProjects } from '../services/projects'
 import { ENVIRONMENTS, canAddSecret, fetchSecrets } from '../services/secrets'
 import { useAuth } from '../hooks/useAuth'
@@ -19,24 +22,6 @@ function useDebounced(value, delay) {
   return debounced
 }
 
-function KeyIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-base-content/40">
-      <circle cx="7.5" cy="15.5" r="4.5" />
-      <path d="M10.7 12.3L21 2M16 7l3 3M19 4l2 2" />
-    </svg>
-  )
-}
-
-function LockIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4" y="11" width="16" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 018 0v4" />
-    </svg>
-  )
-}
-
 function BackLink() {
   const { t } = useTranslation()
   return (
@@ -49,38 +34,6 @@ function BackLink() {
       </svg>
       {t('secrets.back')}
     </Link>
-  )
-}
-
-function SecretRow({ secret }) {
-  const { t, i18n } = useTranslation()
-  const date = secret.modifieLe
-    ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(secret.modifieLe)
-      )
-    : null
-
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <KeyIcon />
-        <span className="font-mono text-sm font-semibold truncate" title={secret.nom}>
-          {secret.nom}
-        </span>
-        {date && (
-          <span
-            className="px-2 py-0.5 rounded-field bg-warning/15 text-warning text-[10px] font-bold tracking-wider whitespace-nowrap"
-            title={date}
-          >
-            {t('secrets.recentlyModified')}
-          </span>
-        )}
-      </div>
-      <span className="inline-flex items-center gap-1.5 text-xs text-base-content/50">
-        <LockIcon />
-        {t('secrets.encryptedValue')}
-      </span>
-    </li>
   )
 }
 
@@ -101,6 +54,8 @@ export default function ProjetDetail() {
   const [search, setSearch] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [modalOpen, setModalOpen] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [deleting, setDeleting] = useState(null)
   const [notice, setNotice] = useState('')
   const debouncedSearch = useDebounced(search, SEARCH_DELAY_MS)
 
@@ -166,6 +121,27 @@ export default function ProjetDetail() {
     } else {
       setReloadKey((k) => k + 1)
     }
+  }
+
+  const reload = () => setReloadKey((k) => k + 1)
+
+  const handleUpdated = (secret) => {
+    setEditing(null)
+    setNotice(t('secrets.edit.success', { nom: secret.nom, env: secret.env }))
+    reload()
+  }
+
+  const handleDeleted = (secret) => {
+    setDeleting(null)
+    setNotice(t('secrets.delete.success', { nom: secret.nom, env }))
+    reload()
+  }
+
+  // Le secret a disparu entre-temps (supprimé par quelqu'un d'autre) : on rafraîchit la liste.
+  const handleNotFound = () => {
+    setEditing(null)
+    setNotice('')
+    reload()
   }
 
   if (status === 'forbidden') {
@@ -275,7 +251,25 @@ export default function ProjetDetail() {
           {status === 'ready' && secrets.length > 0 && (
             <ul aria-label={t('secrets.listLabel', { env })} className="divide-y divide-base-300">
               {secrets.map((secret) => (
-                <SecretRow key={secret.id} secret={secret} />
+                <SecretRow
+                  // la date de modification dans la clé : une valeur révélée puis modifiée
+                  // est masquée au lieu d'afficher l'ancienne valeur
+                  key={`${secret.id}:${secret.modifieLe ?? ''}`}
+                  projectId={id}
+                  secret={secret}
+                  env={env}
+                  role={role}
+                  onEdit={(s) => {
+                    setNotice('')
+                    setEditing(s)
+                  }}
+                  onDelete={(s) => {
+                    setNotice('')
+                    setDeleting(s)
+                  }}
+                  onUnauthorized={handleUnauthorized}
+                  onNotFound={handleNotFound}
+                />
               ))}
             </ul>
           )}
@@ -289,6 +283,29 @@ export default function ProjetDetail() {
           defaultEnv={env}
           onClose={() => setModalOpen(false)}
           onCreated={handleCreated}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
+
+      {editing && (
+        <ModifierSecretModal
+          projectId={id}
+          secret={editing}
+          env={env}
+          onClose={() => setEditing(null)}
+          onUpdated={handleUpdated}
+          onUnauthorized={handleUnauthorized}
+          onNotFound={handleNotFound}
+        />
+      )}
+
+      {deleting && (
+        <SupprimerSecretModal
+          projectId={id}
+          secret={deleting}
+          env={env}
+          onClose={() => setDeleting(null)}
+          onDeleted={handleDeleted}
           onUnauthorized={handleUnauthorized}
         />
       )}
