@@ -89,6 +89,32 @@ describe('INTEGRATION - Gestion des projets avec PostgreSQL', () => {
   });
 
   describe('POST /projects', () => {
+
+
+it('retourne le rôle réellement enregistré pour chaque projet', async () => {
+  const project = await request(app)
+    .post('/projects')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ nom: 'Projet Role Integration' });
+
+  expect(project.status).toBe(201);
+
+  createdProjectIds.push(project.body.id);
+
+  const response = await request(app)
+    .get('/projects')
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(response.status).toBe(200);
+
+  const found = response.body.find(
+    (item) => item.id === project.body.id
+  );
+
+  expect(found).toBeDefined();
+  expect(found.role).toBe('ADMIN');
+});
+
     it('enregistre réellement un projet dans PostgreSQL', async () => {
       const response = await request(app)
         .post('/projects')

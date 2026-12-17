@@ -182,6 +182,37 @@ describe('UNIT - Gestion des projets', () => {
   });
 
   describe('GET /projects - Liste des projets', () => {
+
+it('ne retourne jamais les projets appartenant à un autre utilisateur', async () => {
+  membershipFindManyMock.mockResolvedValue([
+    {
+      role: 'ADMIN',
+      projet: {
+        id: '22222222-2222-4222-8222-222222222222',
+        nom: 'Mon projet privé',
+      },
+    },
+  ]);
+
+  const response = await request(app)
+    .get('/projects')
+    .set('Authorization', `Bearer ${createToken(userId)}`);
+
+  expect(response.status).toBe(200);
+
+  expect(response.body).toHaveLength(1);
+
+  expect(response.body[0].nom).toBe('Mon projet privé');
+
+  expect(membershipFindManyMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { utilisateurId: userId },
+    })
+  );
+
+  expect(response.text).not.toContain('motDePasseHash');
+});
+
     it('retourne les projets dont l’utilisateur est membre', async () => {
       membershipFindManyMock.mockResolvedValue([
         {
