@@ -62,6 +62,26 @@ test.describe('Projets', () => {
     await expect(page.locator('article', { hasText: nom })).toBeVisible()
   })
 
+  test('les projets apparaissent dans la barre latérale et y mènent', async ({ page, request }) => {
+    const email = await creerCompte(request)
+    await seConnecter(page, email)
+    const nom = `Projet Barre ${Date.now()}`
+
+    await page.getByRole('button', { name: /créer un projet/i }).click()
+    await page.getByRole('dialog').getByLabel(/nom du projet/i).fill(nom)
+    await page.getByRole('dialog').getByRole('button', { name: /^créer$/i }).click()
+
+    const listeBarre = page.locator('#app-sidebar').getByRole('list', { name: /mes projets/i })
+    const lien = listeBarre.getByRole('link', { name: nom })
+    await expect(lien).toBeVisible()
+
+    await lien.click()
+    await expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible()
+    await expect(
+      page.locator('#app-sidebar').getByRole('link', { name: nom })
+    ).toHaveAttribute('aria-current', 'page')
+  })
+
   test('un nom vide affiche une erreur et ne crée rien', async ({ page, request }) => {
     const email = await creerCompte(request)
     await seConnecter(page, email)

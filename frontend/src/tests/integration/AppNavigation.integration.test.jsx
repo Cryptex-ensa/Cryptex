@@ -108,20 +108,72 @@ describe('Navigation dans l’application', () => {
 
   it('créer un projet depuis la page le rend visible dans la liste', async () => {
     localStorage.setItem('cryptex-token', 'jwt')
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(200, [{ id: '1', nom: 'Ancien', role: 'LECTEUR' }]))
-      .mockResolvedValueOnce(jsonResponse(201, { id: '2', nom: 'Nouveau projet', role: 'ADMIN' }))
+    const store = [{ id: '1', nom: 'Ancien', role: 'LECTEUR' }]
+    globalThis.fetch = vi.fn(async (_input, options = {}) => {
+      if (options.method === 'POST') {
+        const created = { id: '2', nom: JSON.parse(options.body).nom, role: 'ADMIN' }
+        store.unshift(created)
+        return jsonResponse(201, created)
+      }
+      return jsonResponse(200, [...store])
+    })
     const user = userEvent.setup()
     renderApp('/projets')
+    const main = within(screen.getByRole('main'))
 
-    await screen.findByText('Ancien')
+    await main.findByRole('heading', { name: 'Ancien' })
     await user.click(screen.getByRole('button', { name: /créer un projet/i }))
     await user.type(screen.getByLabelText(/nom du projet/i), 'Nouveau projet')
     await user.click(screen.getByRole('button', { name: /^créer$/i }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    const titles = main.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(titles).toEqual(['Nouveau projet', 'Ancien'])
+
+    const sidebarList = await screen.findByRole('list', { name: /mes projets/i })
+    await waitFor(() =>
+      expect(within(sidebarList).getAllByRole('link').map((a) => a.textContent)).toEqual([
+        expect.stringContaining('Nouveau projet'),
+        expect.stringContaining('Ancien'),
+      ])
+    )
+  })
+
+  it('la barre latérale liste les projets et met en avant celui qui est ouvert', async () => {
+    localStorage.setItem('cryptex-token', 'jwt')
+    globalThis.fetch = vi.fn(async (input) => {
+      const { pathname } = new URL(input)
+      if (pathname === '/projects') {
+        return jsonResponse(200, [
+          { id: 'a', nom: 'API Paiement', role: 'ADMIN' },
+          { id: 'b', nom: 'Site Buzz', role: 'LECTEUR' },
+        ])
+      }
+      return jsonResponse(200, { role: 'LECTEUR', secrets: [] })
+    })
+    const user = userEvent.setup()
+    renderApp('/projets')
+
+    const listBefore = await screen.findByRole('list', { name: /mes projets/i })
+    await user.click(within(listBefore).getByRole('link', { name: /site buzz/i }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Site Buzz' })).toBeInTheDocument()
+    // la page projet a sa propre mise en page : on relit la liste de la barre
+    const sidebarList = await screen.findByRole('list', { name: /mes projets/i })
+    expect(within(sidebarList).getByRole('link', { name: /site buzz/i })).toHaveAttribute('aria-current', 'page')
+    expect(within(sidebarList).getByRole('link', { name: /api paiement/i })).not.toHaveAttribute('aria-current')
+    expect(within(sidebar()).getByRole('link', { name: /^projets$/i })).not.toHaveAttribute('aria-current')
+  })
+
+  it('barre réduite : les projets restent accessibles par leurs initiales', async () => {
+    localStorage.setItem('cryptex-token', 'jwt')
+    localStorage.setItem('cryptex-sidebar-collapsed', 'true')
+    globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(200, [{ id: 'a', nom: 'API Paiement', role: 'ADMIN' }]))
+    renderApp('/projets')
+
+    const sidebarList = await screen.findByRole('list', { name: /mes projets/i })
+    const link = within(sidebarList).getByRole('link', { name: 'API Paiement' })
+    expect(link).toHaveTextContent('AP')
+    expect(link).not.toHaveTextContent('API Paiement')
   })
 })
