@@ -1,39 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
 import CreerProjetModal from '../components/CreerProjetModal'
+import RoleBadge from '../components/RoleBadge'
+import { ROLE_STYLES } from '../constants/roles'
+import { initials } from '../utils/initials'
+import { notifyProjectsChanged } from '../hooks/useMyProjects'
 import { fetchProjects } from '../services/projects'
 import { useAuth } from '../hooks/useAuth'
 
-const ROLE_STYLES = {
-  ADMIN: { badge: 'bg-primary/15 text-primary', avatar: 'bg-primary/15 text-primary' },
-  DEVELOPPEUR: { badge: 'bg-accent/15 text-accent', avatar: 'bg-accent/15 text-accent' },
-  LECTEUR: { badge: 'bg-base-300 text-base-content/60', avatar: 'bg-base-300 text-base-content/70' },
-}
-
-function initials(nom) {
-  const words = nom.trim().split(/\s+/).filter(Boolean)
-  const letters = words.length > 1 ? words[0][0] + words[1][0] : nom.trim().slice(0, 2)
-  return letters.toUpperCase()
-}
 
 function ProjectCard({ project }) {
-  const { t } = useTranslation()
   const style = ROLE_STYLES[project.role] || ROLE_STYLES.LECTEUR
 
   return (
-    <article className="bg-base-100 border border-base-300 rounded-box p-5 hover:border-primary/50 transition-colors">
+    <article className="relative bg-base-100 border border-base-300 rounded-box p-5 hover:border-primary/50 focus-within:border-primary transition-colors">
       <div className="flex items-start justify-between mb-4">
         <div className={`w-10 h-10 rounded-field flex items-center justify-center text-sm font-bold ${style.avatar}`}>
           {initials(project.nom)}
         </div>
-        <span className={`px-2.5 py-1 rounded-field text-[10px] font-bold tracking-wider ${style.badge}`}>
-          {t(`projects.roles.${project.role}`, project.role)}
-        </span>
+        <RoleBadge role={project.role} />
       </div>
       <h2 className="font-bold truncate" title={project.nom}>
-        {project.nom}
+        <Link to={`/projets/${project.id}`} className="focus:outline-none after:absolute after:inset-0">
+          {project.nom}
+        </Link>
       </h2>
     </article>
   )
@@ -76,6 +68,7 @@ export default function Projets() {
 
   const handleCreated = (project) => {
     setProjects((list) => [project, ...list])
+    notifyProjectsChanged()
     setStatus('ready')
     setModalOpen(false)
     setNotice(t('projects.create.success', { nom: project.nom }))
