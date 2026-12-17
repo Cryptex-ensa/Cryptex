@@ -2,6 +2,9 @@ import { useEffect } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Logo from './Logo'
+import { ROLE_STYLES } from '../constants/roles'
+import { initials } from '../utils/initials'
+import { useMyProjects } from '../hooks/useMyProjects'
 
 function FolderIcon() {
   return (
@@ -48,6 +51,7 @@ const linkInactive = 'text-base-content/60 hover:text-base-content hover:bg-base
  */
 export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) {
   const { t } = useTranslation()
+  const projects = useMyProjects()
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -97,9 +101,10 @@ export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCl
           </button>
         </div>
 
-        <nav aria-label={t('sidebar.label')} className="flex flex-col gap-1 flex-1">
+        <nav aria-label={t('sidebar.label')} className="flex flex-col gap-1 flex-1 min-h-0">
           <NavLink
             to="/projets"
+            end
             onClick={onCloseMobile}
             title={compact ? t('sidebar.projects') : undefined}
             aria-label={compact ? t('sidebar.projects') : undefined}
@@ -110,6 +115,40 @@ export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCl
             <FolderIcon />
             {showLabels && <span>{t('sidebar.projects')}</span>}
           </NavLink>
+
+          {projects.length > 0 && (
+            <ul
+              aria-label={t('sidebar.myProjects')}
+              className={`flex flex-col gap-0.5 mt-1 overflow-y-auto ${compact ? '' : 'pl-3 ml-4 border-l border-base-300'}`}
+            >
+              {projects.map((project) => {
+                const style = ROLE_STYLES[project.role] || ROLE_STYLES.LECTEUR
+                return (
+                  <li key={project.id}>
+                    <NavLink
+                      to={`/projets/${project.id}`}
+                      onClick={onCloseMobile}
+                      title={project.nom}
+                      aria-label={compact ? project.nom : undefined}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 px-2 py-1.5 rounded-field text-sm transition-colors ${
+                          isActive ? linkActive : linkInactive
+                        } ${compact ? 'justify-center px-0' : ''}`
+                      }
+                    >
+                      <span
+                        className={`w-6 h-6 shrink-0 rounded-md flex items-center justify-center text-[10px] font-bold ${style.avatar}`}
+                        aria-hidden="true"
+                      >
+                        {initials(project.nom)}
+                      </span>
+                      {showLabels && <span className="truncate">{project.nom}</span>}
+                    </NavLink>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </nav>
 
         <button

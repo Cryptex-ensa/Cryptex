@@ -3,6 +3,7 @@ import Accueil from './pages/Accueil'
 import Inscription from './pages/Inscription'
 import Connexion from './pages/Connexion'
 import Projets from './pages/Projets'
+import ProjetDetail from './pages/ProjetDetail'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -16,6 +17,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <Projets />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/projets/:id"
+        element={
+          <ProtectedRoute>
+            <ProjetDetail />
           </ProtectedRoute>
         }
       />
