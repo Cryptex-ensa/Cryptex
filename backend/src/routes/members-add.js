@@ -14,6 +14,12 @@ const bodySchema = z.strictObject({
 
 export const membersAddRouter = Router();
 
+function alreadyMemberError() {
+  const error = new Error('Cet utilisateur est déjà membre du projet.');
+  error.status = 409;
+  return error;
+}
+
 membersAddRouter.post('/:id/members', requireAuth, async (request, response, next) => {
   const params = paramsSchema.safeParse(request.params);
   const body = bodySchema.safeParse(request.body);
@@ -52,6 +58,12 @@ membersAddRouter.post('/:id/members', requireAuth, async (request, response, nex
       });
       if (!target) return { unknownUser: true };
 
+        const alreadyMember = await transaction.membership.findUnique({
+          where: { utilisateurId_projetId: { utilisateurId: target.id, projetId: params.data.id } },
+          select: { id: true },
+      });
+      if (alreadyMember) return { alreadyMember: true };
+
       await transaction.membership.create({
         data: { utilisateurId: target.id, projetId: params.data.id, role: body.data.role },
       });
@@ -76,8 +88,13 @@ membersAddRouter.post('/:id/members', requireAuth, async (request, response, nex
       error.status = 404;
       return next(error);
     }
+    if (result.alreadyMember) {
+      return next(alreadyMemberError());
+    }
     return response.status(201).json(result.member);
   } catch (error) {
+    // Deux ajouts simultanés du même utilisateur : la contrainte unique de la base tranche.
+    if (error?.code === 'P2002') return next(alreadyMemberError());
     return next(error);
   }
 });
