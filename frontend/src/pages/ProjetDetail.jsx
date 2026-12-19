@@ -50,6 +50,8 @@ export default function ProjetDetail() {
   const [project, setProject] = useState(null)
   const [role, setRole] = useState(null)
   const [secrets, setSecrets] = useState([])
+  // environnement des secrets actuellement chargés (évite d'afficher ceux de l'onglet précédent)
+  const [loadedEnv, setLoadedEnv] = useState(null)
   const [status, setStatus] = useState('loading')
   const [search, setSearch] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -93,6 +95,7 @@ export default function ProjetDetail() {
       .then((data) => {
         if (cancelled) return
         setSecrets(data.secrets)
+        setLoadedEnv(env)
         setRole(data.role)
         setStatus('ready')
       })
@@ -160,6 +163,8 @@ export default function ProjetDetail() {
 
   const canAddSomewhere = role && ENVIRONMENTS.some((e) => canAddSecret(role, e))
   const isSearching = debouncedSearch.trim().length > 0
+  // Pendant un changement d'onglet, on montre « Chargement » plutôt que la liste de l'ancien environnement.
+  const listStatus = status === 'ready' && loadedEnv !== env ? 'loading' : status
 
   return (
     <AppLayout>
@@ -235,7 +240,7 @@ export default function ProjetDetail() {
         </div>
 
         <div role="tabpanel" className="bg-base-100 border border-base-300 rounded-box">
-          {status === 'loading' && (
+          {listStatus === 'loading' && (
             <p className="px-5 py-8 text-sm text-base-content/60">{t('secrets.loading')}</p>
           )}
 
@@ -243,7 +248,7 @@ export default function ProjetDetail() {
             <p className="px-5 py-8 text-sm text-error">{t('secrets.errorLoad')}</p>
           )}
 
-          {status === 'ready' && secrets.length === 0 && (
+          {listStatus === 'ready' && secrets.length === 0 && (
             <div className="px-5 py-10 text-center">
               <p className="font-semibold mb-1">
                 {isSearching ? t('secrets.noMatch') : t('secrets.emptyTitle', { env })}
@@ -256,7 +261,7 @@ export default function ProjetDetail() {
             </div>
           )}
 
-          {status === 'ready' && secrets.length > 0 && (
+          {listStatus === 'ready' && secrets.length > 0 && (
             <ul aria-label={t('secrets.listLabel', { env })} className="divide-y divide-base-300">
               {secrets.map((secret) => (
                 <SecretRow
