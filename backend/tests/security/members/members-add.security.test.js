@@ -276,4 +276,39 @@ describe('SECURITY - Ajouter un membre', () => {
       expect(text).not.toMatch(/prisma|stack|at \w+ \(|SELECT|INSERT/i);
     });
   });
+    describe('doublons et auto-attribution', () => {
+    it("un Admin ne peut pas se rétrograder en se ré-ajoutant avec un autre rôle (RG-10)", async () => {
+      const response = await add(project.id, adminToken, { email: admin.email, role: 'LECTEUR' });
+
+      expect(response.status).toBe(409);
+      expect((await membershipOf(admin.id, project.id)).role).toBe('ADMIN');
+    });
+
+    it('un ajout répété ne modifie pas le rôle existant', async () => {
+      const response = await add(project.id, adminToken, { email: victim.email, role: 'ADMIN' });
+
+      expect(response.status).toBe(409);
+      expect((await membershipOf(victim.id, project.id)).role).toBe('LECTEUR');
+    });
+
+    it('un non-Admin reçoit 403 (et non 409) : il ne peut pas deviner qui est membre', async () => {
+      const response = await add(project.id, developerToken, { email: reader.email, role: 'LECTEUR' });
+
+      expect(response.status).toBe(403);
+    });
+
+    it('des ajouts simultanés ne créent jamais de doublon', async () => {
+      const racer = await createUser('course');
+
+      const responses = await Promise.all(
+        Array.from({ length: 3 }, () => add(project.id, adminToken, { email: racer.email, role: 'LECTEUR' })),
+      );
+
+      expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(responses.filter((r) => r.status === 409)).toHaveLength(2);
+      expect(await prisma.membership.count({
+        where: { utilisateurId: racer.id, projetId: project.id },
+      })).toBe(1);
+    });
+  });
 });

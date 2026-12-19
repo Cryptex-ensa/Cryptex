@@ -185,4 +185,28 @@ describe('FUNCTIONAL - Ajouter un membre', () => {
     expect((await addMember(project.id, 'alice', { email: users.bob.email })).status).toBe(400);
     expect((await addMember(project.id, 'alice', { role: 'LECTEUR' })).status).toBe(400);
   });
+    it('cas déjà membre : le deuxième ajout est refusé et le rôle ne change pas', async () => {
+    const project = await createProject('alice', `${prefix}-deja-membre`);
+
+    const first = await addMember(project.id, 'alice', { email: users.carol.email, role: 'LECTEUR' });
+    expect(first.status).toBe(201);
+
+    const second = await addMember(project.id, 'alice', { email: users.carol.email, role: 'ADMIN' });
+    expect(second.status).toBe(409);
+    expect(second.body.error.message).toBe('Cet utilisateur est déjà membre du projet.');
+
+    const carolProjects = await myProjects('carol');
+    expect(carolProjects.body.find((p) => p.id === project.id).role).toBe('LECTEUR');
+  });
+
+  it("le créateur du projet (déjà Admin) ne peut pas s'ajouter lui-même", async () => {
+    const project = await createProject('alice', `${prefix}-auto-ajout`);
+
+    const response = await addMember(project.id, 'alice', { email: users.alice.email, role: 'LECTEUR' });
+
+    expect(response.status).toBe(409);
+
+    const aliceProjects = await myProjects('alice');
+    expect(aliceProjects.body.find((p) => p.id === project.id).role).toBe('ADMIN');
+  });
 });

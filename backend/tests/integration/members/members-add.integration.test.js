@@ -209,4 +209,43 @@ describe('INTEGRATION - Ajout de membres avec PostgreSQL', () => {
 
     expect(response.status).toBe(403);
   });
+    it('refuse un membre déjà présent (409) sans changer son rôle ni créer de doublon', async () => {
+    // `target` a été ajouté comme LECTEUR dans le premier test.
+    const response = await addMember(project.id, adminToken, {
+      email: target.email,
+      role: 'ADMIN',
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.message).toBe('Cet utilisateur est déjà membre du projet.');
+
+    const memberships = await prisma.membership.findMany({
+      where: { utilisateurId: target.id, projetId: project.id },
+    });
+    expect(memberships).toHaveLength(1);
+    expect(memberships[0].role).toBe('LECTEUR');
+  });
+
+  it("n'écrit pas de ligne REUSSI supplémentaire pour un ajout refusé en 409", async () => {
+    const successes = await prisma.auditLog.count({
+      where: { projetId: project.id, type: 'AJOUT_MEMBRE', cible: target.email, resultat: 'REUSSI' },
+    });
+
+    expect(successes).toBe(1);
+  });
+
+  it('deux ajouts simultanés du même utilisateur : un seul réussit, l’autre reçoit 409', async () => {
+    const racer = await createUser('course');
+    const body = { email: racer.email, role: 'DEVELOPPEUR' };
+
+    const [first, second] = await Promise.all([
+      addMember(project.id, adminToken, body),
+      addMember(project.id, adminToken, body),
+    ]);
+
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    expect(await prisma.membership.count({
+      where: { utilisateurId: racer.id, projetId: project.id },
+    })).toBe(1);
+  });
 });

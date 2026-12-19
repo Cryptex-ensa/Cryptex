@@ -284,4 +284,52 @@ describe('UNIT - Ajouter un membre', () => {
       expect(JSON.stringify(response.body)).not.toContain('secret-interne');
     });
   });
+    describe('déjà membre (RG-12)', () => {
+    it.each(['ADMIN', 'DEVELOPPEUR', 'LECTEUR'])('renvoie 409 si la personne est déjà %s', async (existingRole) => {
+      targetMembership = { id: 'membership-existant', role: existingRole };
+
+      const response = await post({ email: 'bob@example.com', role: 'ADMIN' });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.message).toBe('Cet utilisateur est déjà membre du projet.');
+    });
+
+    it('ne crée aucune adhésion et ne journalise aucun succès', async () => {
+      targetMembership = { id: 'membership-existant', role: 'LECTEUR' };
+
+      await post(validMember);
+
+      expect(membershipCreateMock).not.toHaveBeenCalled();
+      expect(auditLogCreateMock).not.toHaveBeenCalled();
+    });
+
+    it("un Admin ne peut pas se ré-ajouter lui-même avec un autre rôle (RG-09)", async () => {
+      userFindUniqueMock.mockResolvedValue({ id: USER_ID, nom: 'Admin', email: 'admin@example.com' });
+
+      const response = await post({ email: 'admin@example.com', role: 'LECTEUR' });
+
+      expect(response.status).toBe(409);
+      expect(membershipCreateMock).not.toHaveBeenCalled();
+    });
+
+    it('renvoie 409 si la contrainte unique de la base se déclenche (requêtes simultanées)', async () => {
+      membershipCreateMock.mockRejectedValue(
+        Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
+      );
+
+      const response = await post(validMember);
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.message).toBe('Cet utilisateur est déjà membre du projet.');
+    });
+
+    it('un non-Admin reçoit 403 et non 409 (on ne révèle pas qui est membre)', async () => {
+      callerRole = 'DEVELOPPEUR';
+      targetMembership = { id: 'membership-existant', role: 'LECTEUR' };
+
+      const response = await post(validMember);
+
+      expect(response.status).toBe(403);
+    });
+  });
 });

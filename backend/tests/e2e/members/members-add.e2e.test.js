@@ -145,4 +145,18 @@ describe('E2E - Parcours complet : ajouter un membre', () => {
 
     expect(logs.map((log) => log.resultat)).toEqual(['REUSSI', 'REFUSE']);
   });
+    it('refuse d’ajouter une seconde fois Bob (409) et son rôle reste inchangé', async () => {
+    const response = await api(`/projects/${project.id}/members`, {
+      method: 'POST',
+      token: admin.token,
+      body: { email: bob.email, role: 'ADMIN' },
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.message).toBe('Cet utilisateur est déjà membre du projet.');
+
+    const projects = await api('/projects', { token: bob.token });
+    expect(projects.body.find((p) => p.id === project.id).role).toBe('DEVELOPPEUR');
+  });
+
 });
