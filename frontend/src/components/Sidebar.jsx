@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Logo from './Logo'
 import { ROLE_STYLES } from '../constants/roles'
@@ -13,6 +13,29 @@ function FolderIcon() {
     </svg>
   )
 }
+
+function KeyIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+      <circle cx="7.5" cy="15.5" r="4.5" />
+      <path d="M10.7 12.3L21 2M16 7l3 3M14 9l2 2" />
+    </svg>
+  )
+}
+
+function UsersIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  )
+}
+
+/** Sections d'un projet, affichées sous le projet ouvert (comme Vercel / GitHub). */
+const PROJECT_SECTIONS = [
+  { key: 'secrets', path: '', end: true, Icon: KeyIcon },
+  { key: 'members', path: '/membres', end: false, Icon: UsersIcon },
+]
 
 function ChevronIcon({ collapsed }) {
   return (
@@ -52,6 +75,8 @@ const linkInactive = 'text-base-content/60 hover:text-base-content hover:bg-base
 export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) {
   const { t } = useTranslation()
   const projects = useMyProjects()
+  const { pathname } = useLocation()
+  const openProjectId = pathname.match(/^\/projets\/([^/]+)/)?.[1] ?? null
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -144,6 +169,30 @@ export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCl
                       </span>
                       {showLabels && <span className="truncate">{project.nom}</span>}
                     </NavLink>
+                    {showLabels && project.id === openProjectId && (
+                      <ul
+                        aria-label={t('sidebar.projectSections', { nom: project.nom })}
+                        className="flex flex-col gap-0.5 mt-0.5 ml-5 pl-3 border-l border-base-300"
+                      >
+                        {PROJECT_SECTIONS.map(({ key, path, end, Icon }) => (
+                          <li key={key}>
+                            <NavLink
+                              to={`/projets/${project.id}${path}`}
+                              end={end}
+                              onClick={onCloseMobile}
+                              className={({ isActive }) =>
+                                `flex items-center gap-2 px-2 py-1.5 rounded-field text-xs transition-colors ${
+                                  isActive ? linkActive + ' font-semibold' : linkInactive
+                                }`
+                              }
+                            >
+                              <Icon />
+                              {t(`sidebar.sections.${key}`)}
+                            </NavLink>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 )
               })}
