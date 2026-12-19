@@ -433,3 +433,36 @@ describe('RG-18 – un nom unique par environnement', () => {
     expect(await within(dialog).findByText(/existe déjà en DEV/i)).toBeInTheDocument()
   })
 })
+
+describe("Changement d'onglet", () => {
+  it("n'affiche jamais les secrets de l'onglet précédent pendant le chargement du nouveau", async () => {
+    let releaseProd
+    const prodReady = new Promise((resolve) => {
+      releaseProd = resolve
+    })
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = new URL(input)
+      if (url.pathname === '/projects') {
+        return jsonResponse(200, [{ id: PROJECT_ID, nom: 'API Paiement', role: 'ADMIN' }])
+      }
+      if (url.searchParams.get('env') === 'PROD') {
+        await prodReady // réponse PROD volontairement lente
+        return jsonResponse(200, { role: 'ADMIN', secrets: [{ id: 'p1', nom: 'PROD_ONLY' }] })
+      }
+      return jsonResponse(200, { role: 'ADMIN', secrets: [{ id: 'd1', nom: 'DEV_ONLY' }] })
+    })
+    const user = userEvent.setup()
+    renderAt(`/projets/${PROJECT_ID}`)
+
+    await screen.findByRole('list', { name: /secrets dev/i })
+    await user.click(screen.getByRole('tab', { name: 'PROD' }))
+
+    expect(screen.getByText(/chargement/i)).toBeInTheDocument()
+    expect(screen.queryByText('DEV_ONLY')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /secrets prod/i })).not.toBeInTheDocument()
+
+    releaseProd()
+    const prod = await screen.findByRole('list', { name: /secrets prod/i })
+    expect(within(prod).getByText('PROD_ONLY')).toBeInTheDocument()
+  })
+})
