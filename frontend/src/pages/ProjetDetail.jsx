@@ -174,6 +174,13 @@ export default function ProjetDetail() {
             </div>
             <p className="text-sm text-base-content/60">{t('secrets.subtitle')}</p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          <Link to={`/projets/${id}/membres`} className="btn btn-ghost btn-sm h-10 px-4 gap-2 border border-base-300">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            {t('members.link')}
+          </Link>
           {canAddSomewhere && (
             <button
               type="button"
@@ -189,6 +196,7 @@ export default function ProjetDetail() {
               {t('secrets.addButton')}
             </button>
           )}
+          </div>
         </div>
 
         {notice && (
