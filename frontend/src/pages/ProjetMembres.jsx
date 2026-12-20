@@ -4,11 +4,14 @@ import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
 import RoleBadge from '../components/RoleBadge'
 import AjouterMembreModal from '../components/AjouterMembreModal'
+import RoleSelect from '../components/RoleSelect'
+import QuitterAdminModal from '../components/QuitterAdminModal'
 import { ROLE_STYLES } from '../constants/roles'
 import { initials } from '../utils/initials'
 import { currentUserId } from '../utils/currentUser'
 import { fetchProjects } from '../services/projects'
-import { ROLES, canManageMembers, fetchMembers } from '../services/members'
+import { ROLES, canManageMembers, fetchMembers, updateMemberRole } from '../services/members'
+import { notifyProjectsChanged } from '../hooks/useMyProjects'
 import { useAuth } from '../hooks/useAuth'
 
 const LEGEND_DOTS = { ADMIN: 'bg-primary', DEVELOPPEUR: 'bg-accent', LECTEUR: 'bg-base-content/40' }
@@ -61,6 +64,9 @@ export default function ProjetMembres() {
   const [reloadKey, setReloadKey] = useState(0)
   const [modalOpen, setModalOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [roleError, setRoleError] = useState('')
+  const [savingId, setSavingId] = useState(null)
+  const [selfChange, setSelfChange] = useState(null) // { member, role } en attente de confirmation
 
   const handleUnauthorized = useCallback(() => {
     logout()
@@ -108,6 +114,42 @@ export default function ProjetMembres() {
     setReloadKey((k) => k + 1)
   }
 
+  const roleLabel = (r) => t(`projects.roles.${r}`, r)
+  const adminCount = members.filter((m) => m.role === 'ADMIN').length
+
+  const changeRole = async (member, newRole) => {
+    setNotice('')
+    setRoleError('')
+    setSavingId(member.id)
+    try {
+      const updated = await updateMemberRole(id, member.id, newRole)
+      setMembers((list) => list.map((m) => (m.id === member.id ? { ...m, role: updated.role } : m)))
+      if (member.id === me) {
+        setRole(updated.role)
+        notifyProjectsChanged()
+      }
+      setNotice(t('members.role.success', { nom: member.nom, role: roleLabel(updated.role) }))
+    } catch (err) {
+      if (err.status === 401) return handleUnauthorized()
+      if (err.status === 409) setRoleError(t('members.role.errorLastAdmin'))
+      else if (err.status === 404) setRoleError(t('members.role.errorNotMember', { nom: member.nom }))
+      else if (err.status === 403) setRoleError(t('members.role.errorForbidden'))
+      else setRoleError(t('members.role.errorGeneric'))
+      // La liste affichée n'est peut-être plus à jour (quelqu'un d'autre a modifié les membres).
+      if ([403, 404, 409].includes(err.status)) setReloadKey((k) => k + 1)
+    } finally {
+      setSavingId(null)
+      setSelfChange(null)
+    }
+  }
+
+  const handleRoleSelected = (member, newRole) => {
+    if (newRole === member.role) return
+    // Un ADMIN qui retire son propre rôle ne pourra pas revenir en arrière : on confirme.
+    if (member.id === me) setSelfChange({ member, role: newRole })
+    else changeRole(member, newRole)
+  }
+
   // La colonne « Ajouté le » n'apparaît que si le backend renvoie la date.
   const showDate = members.some((m) => m.dateAjout)
   const formatDate = (iso) =>
@@ -144,6 +186,7 @@ export default function ProjetMembres() {
               type="button"
               onClick={() => {
                 setNotice('')
+                setRoleError('')
                 setModalOpen(true)
               }}
               className="btn btn-primary btn-sm h-10 px-5 gap-2"
@@ -168,6 +211,12 @@ export default function ProjetMembres() {
         {notice && (
           <p role="status" className="mb-6 px-4 py-3 rounded-field bg-success/10 text-success text-sm">
             {notice}
+          </p>
+        )}
+
+        {roleError && (
+          <p role="alert" className="mb-6 px-4 py-3 rounded-field bg-error/10 text-error text-sm">
+            {roleError}
           </p>
         )}
 
@@ -204,7 +253,17 @@ export default function ProjetMembres() {
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <RoleBadge role={m.role} />
+                      {canManageMembers(role) ? (
+                        <RoleSelect
+                          member={m}
+                          saving={savingId === m.id}
+                          disabled={savingId !== null}
+                          lastAdmin={m.role === 'ADMIN' && adminCount === 1}
+                          onChange={(newRole) => handleRoleSelected(m, newRole)}
+                        />
+                      ) : (
+                        <RoleBadge role={m.role} />
+                      )}
                     </td>
                     {showDate && (
                       <td className="px-5 py-3.5 text-base-content/60 whitespace-nowrap">
@@ -228,6 +287,15 @@ export default function ProjetMembres() {
           onClose={() => setModalOpen(false)}
           onAdded={handleAdded}
           onUnauthorized={handleUnauthorized}
+        />
+      )}
+
+      {selfChange && (
+        <QuitterAdminModal
+          role={selfChange.role}
+          busy={savingId !== null}
+          onClose={() => setSelfChange(null)}
+          onConfirm={() => changeRole(selfChange.member, selfChange.role)}
         />
       )}
     </AppLayout>

@@ -77,7 +77,7 @@ test.describe('Membres d’un projet (CRY-27)', () => {
     await expect(page.getByRole('heading', { level: 1, name: /membres/i })).toBeVisible()
     await expect(lignes(page)).toHaveCount(1)
     await expect(listeMembres(page)).toContainText(admin)
-    await expect(listeMembres(page)).toContainText('ADMIN')
+    await expect(page.getByRole('combobox', { name: 'Rôle de Admin E2E' })).toHaveValue('ADMIN')
   })
 
   test('ajouter un membre : il apparaît et reste après rechargement', async ({ page, request }) => {
@@ -184,5 +184,54 @@ test.describe('Barre latérale – sections du projet', () => {
     await sections.getByRole('link', { name: 'Secrets' }).click()
     await expect(page).toHaveURL(new RegExp(`/projets/${projet.id}$`))
     await expect(page.getByRole('heading', { level: 1, name: projet.nom })).toBeVisible()
+  })
+})
+
+test.describe('Changer un rôle (CRY-29)', () => {
+  const roleDe = (page, nom) => page.getByRole('combobox', { name: `Rôle de ${nom}` })
+
+  test('un ADMIN change un rôle : conservé après rechargement et visible par le membre', async ({ page, request }) => {
+    const admin = await creerCompte(request, 'Admin E2E')
+    const membre = await creerCompte(request, 'Membre E2E')
+    const projet = await creerProjet(request, admin, unique('Projet'))
+    await ajouterMembreApi(request, admin, projet.id, membre, 'LECTEUR')
+    await seConnecter(page, admin)
+    await page.goto(`/projets/${projet.id}/membres`)
+
+    await roleDe(page, 'Membre E2E').selectOption('DEVELOPPEUR')
+    await expect(page.getByRole('status')).toHaveText('Membre E2E a maintenant le rôle DÉVELOPPEUR.')
+    await page.reload()
+    await expect(roleDe(page, 'Membre E2E')).toHaveValue('DEVELOPPEUR')
+
+    // Le membre a réellement ses nouveaux droits, mais ne peut pas changer les rôles.
+    await page.evaluate(() => localStorage.clear())
+    await seConnecter(page, membre)
+    await page.goto(`/projets/${projet.id}`)
+    await expect(page.getByRole('button', { name: /ajouter un secret/i })).toBeVisible()
+    await page.goto(`/projets/${projet.id}/membres`)
+    await expect(lignes(page)).toHaveCount(2)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+  })
+
+  test('le dernier ADMIN est verrouillé ; avec un second ADMIN, il peut abandonner son rôle', async ({ page, request }) => {
+    const admin = await creerCompte(request, 'Admin E2E')
+    const second = await creerCompte(request, 'Second E2E')
+    const projet = await creerProjet(request, admin, unique('Projet'))
+    await ajouterMembreApi(request, admin, projet.id, second, 'LECTEUR')
+    await seConnecter(page, admin)
+    await page.goto(`/projets/${projet.id}/membres`)
+
+    await expect(roleDe(page, 'Admin E2E')).toBeDisabled()
+    await roleDe(page, 'Second E2E').selectOption('ADMIN')
+    await expect(roleDe(page, 'Admin E2E')).toBeEnabled()
+
+    await roleDe(page, 'Admin E2E').selectOption('LECTEUR')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Changer mon rôle' }).click()
+
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /inviter un membre/i })).toHaveCount(0)
+    await page.reload()
+    await expect(lignes(page)).toHaveCount(2)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
   })
 })
