@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../services/prisma.js';
 import { requireAuth } from '../middlewares/require-auth.js';
+import { triggerDepartureAlert } from '../services/departure-alert.js';
 
 const paramsSchema = z.object({ id: z.uuid(), userId: z.uuid() });
 
@@ -71,24 +72,10 @@ membersRemoveRouter.delete('/:id/members/:userId', requireAuth, async (request, 
         resultat: 'REUSSI',
       } });
 
-            // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33). On liste les secrets que cette
+      // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33). On liste les secrets que cette
       // personne a réellement révélés dans ce projet, d'après le journal d'audit (RG-32 : ses lignes restent).
-      const revealed = await transaction.auditLog.findMany({
-        where: {
-          projetId: projectId,
-          auteurId: userId,
-          type: 'REVELATION_SECRET',
-          resultat: 'REUSSI',
-          secretId: { not: null },
-        },
-        select: { secretId: true },
-        distinct: ['secretId'],
-      });
-      await transaction.alert.create({ data: {
-        projetId: projectId,
-        utilisateurId: userId,
-        secrets: { create: revealed.map(({ secretId }) => ({ secretId })) },
-      } });
+        // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33), même vide (« Aucun secret à changer »).
+      await triggerDepartureAlert(transaction, { projectId, userId, createWhenEmpty: true });
 
       return { removed: true };
     });
