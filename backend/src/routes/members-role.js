@@ -30,6 +30,10 @@ membersRoleRouter.put('/:id/members/:userId', requireAuth, async (request, respo
       });
       if (!project) return { forbidden: true };
 
+            // Verrou sur la ligne du projet : deux changements de rôle simultanés passent l'un après l'autre,
+      // donc deux Admins ne peuvent pas se rétrograder mutuellement en même temps.
+      await transaction.$queryRaw`SELECT "id" FROM "projets" WHERE "id" = ${projectId}::uuid FOR UPDATE`;
+
       const caller = await transaction.membership.findUnique({
         where: { utilisateurId_projetId: { utilisateurId: request.auth.userId, projetId: projectId } },
         select: { role: true },
@@ -53,6 +57,14 @@ membersRoleRouter.put('/:id/members/:userId', requireAuth, async (request, respo
 
       // Même rôle : rien à faire (la requête est idempotente).
       if (target.role === newRole) return { updated: false };
+
+      // RG-10 : le dernier Admin ne peut pas être rétrogradé.
+      if (target.role === 'ADMIN') {
+        const adminCount = await transaction.membership.count({
+          where: { projetId: projectId, role: 'ADMIN' },
+        });
+        if (adminCount <= 1) return { lastAdmin: true };
+      }
 
       await transaction.membership.update({
         where: { utilisateurId_projetId: { utilisateurId: userId, projetId: projectId } },
@@ -88,6 +100,12 @@ membersRoleRouter.put('/:id/members/:userId', requireAuth, async (request, respo
       error.status = 404;
       return next(error);
     }
+    if (result.lastAdmin) {
+      const error = new Error('Un projet doit toujours avoir au moins un Admin.');
+      error.status = 409;
+      return next(error);
+    }
+
     return response.status(200).json({ utilisateurId: userId, role: newRole });
   } catch (error) {
     return next(error);
