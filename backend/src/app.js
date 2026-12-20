@@ -16,6 +16,7 @@ import { membersAddRouter } from './routes/members-add.js';
 import { membersListRouter } from './routes/members-list.js';
 import { membersRoleRouter } from './routes/members-role.js';
 import { membersRemoveRouter } from './routes/members-remove.js';
+import { membersLeaveRouter } from './routes/members-leave.js';
 
 export const app = express();
 
@@ -40,6 +41,7 @@ app.use('/projects', membersAddRouter);
 app.use('/projects', membersListRouter);
 app.use('/projects', membersRoleRouter);
 app.use('/projects', membersRemoveRouter);
+app.use('/projects', membersLeaveRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
