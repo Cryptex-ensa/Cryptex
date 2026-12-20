@@ -32,6 +32,9 @@ membersLeaveRouter.post('/:id/leave', requireAuth, async (request, response, nex
         where: { utilisateurId_projetId: { utilisateurId: userId, projetId: projectId } },
         select: { role: true, utilisateur: { select: { email: true } } },
       });
+            // Verrou sur la ligne du projet : deux départs, retraits ou changements de rôle simultanés
+      // passent l'un après l'autre, donc deux Admins ne peuvent pas partir en même temps.
+      await transaction.$queryRaw`SELECT "id" FROM "projets" WHERE "id" = ${projectId}::uuid FOR UPDATE`;
       if (!membership) {
         await transaction.auditLog.create({ data: {
           projetId: projectId,
@@ -41,6 +44,13 @@ membersLeaveRouter.post('/:id/leave', requireAuth, async (request, response, nex
           resultat: 'REFUSE',
         } });
         return { forbidden: true };
+      }
+            // RG-10 et RG-15 : le dernier Admin doit d'abord nommer un autre Admin.
+      if (membership.role === 'ADMIN') {
+        const adminCount = await transaction.membership.count({
+          where: { projetId: projectId, role: 'ADMIN' },
+        });
+        if (adminCount <= 1) return { lastAdmin: true };
       }
 
       // RG-14 : l'accès est coupé immédiatement.
@@ -65,6 +75,11 @@ membersLeaveRouter.post('/:id/leave', requireAuth, async (request, response, nex
     if (result.forbidden) {
       const error = new Error('Accès refusé au projet.');
       error.status = 403;
+      return next(error);
+    }
+        if (result.lastAdmin) {
+      const error = new Error('Nommez un autre Admin avant de quitter le projet.');
+      error.status = 409;
       return next(error);
     }
     return response.status(204).end();
