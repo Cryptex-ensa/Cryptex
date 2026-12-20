@@ -71,6 +71,25 @@ membersRemoveRouter.delete('/:id/members/:userId', requireAuth, async (request, 
         resultat: 'REUSSI',
       } });
 
+            // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33). On liste les secrets que cette
+      // personne a réellement révélés dans ce projet, d'après le journal d'audit (RG-32 : ses lignes restent).
+      const revealed = await transaction.auditLog.findMany({
+        where: {
+          projetId: projectId,
+          auteurId: userId,
+          type: 'REVELATION_SECRET',
+          resultat: 'REUSSI',
+          secretId: { not: null },
+        },
+        select: { secretId: true },
+        distinct: ['secretId'],
+      });
+      await transaction.alert.create({ data: {
+        projetId: projectId,
+        utilisateurId: userId,
+        secrets: { create: revealed.map(({ secretId }) => ({ secretId })) },
+      } });
+
       return { removed: true };
     });
 
