@@ -21,6 +21,17 @@ export function addMember(projectId, { email, role }) {
   })
 }
 
+/**
+ * PUT /projects/:id/members/:userId — réservé aux ADMIN.
+ * Réponse 200 : { utilisateurId, role } ; 409 si c'est le dernier ADMIN du projet.
+ */
+export function updateMemberRole(projectId, userId, role) {
+  return request(`/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ role }),
+  })
+}
+
 export function canManageMembers(role) {
   return role === 'ADMIN'
 }
