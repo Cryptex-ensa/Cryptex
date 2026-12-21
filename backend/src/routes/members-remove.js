@@ -72,9 +72,9 @@ membersRemoveRouter.delete('/:id/members/:userId', requireAuth, async (request, 
         resultat: 'REUSSI',
       } });
 
-            // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33). On liste les secrets que cette
+      // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33). On liste les secrets que cette
       // personne a réellement révélés dans ce projet, d'après le journal d'audit (RG-32 : ses lignes restent).
-         // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33), même vide (« Aucun secret à changer »).
+        // CRY-28 : déclenche l'alerte « secrets à changer » (RG-33), même vide (« Aucun secret à changer »).
       await triggerDepartureAlert(transaction, { projectId, userId, createWhenEmpty: true });
 
       return { removed: true };
