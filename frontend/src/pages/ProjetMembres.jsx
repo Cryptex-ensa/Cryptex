@@ -6,6 +6,8 @@ import RoleBadge from '../components/RoleBadge'
 import AjouterMembreModal from '../components/AjouterMembreModal'
 import RoleSelect from '../components/RoleSelect'
 import QuitterAdminModal from '../components/QuitterAdminModal'
+import RetirerMembreModal from '../components/RetirerMembreModal'
+import QuitterProjetModal from '../components/QuitterProjetModal'
 import { ROLE_STYLES } from '../constants/roles'
 import { initials } from '../utils/initials'
 import { currentUserId } from '../utils/currentUser'
@@ -66,6 +68,8 @@ export default function ProjetMembres() {
   const [notice, setNotice] = useState('')
   const [roleError, setRoleError] = useState('')
   const [savingId, setSavingId] = useState(null)
+  const [removing, setRemoving] = useState(null) // membre à retirer, en attente de confirmation
+  const [leaving, setLeaving] = useState(false)
   const [selfChange, setSelfChange] = useState(null) // { member, role } en attente de confirmation
 
   const handleUnauthorized = useCallback(() => {
@@ -143,6 +147,17 @@ export default function ProjetMembres() {
     }
   }
 
+  const handleRemoved = (member) => {
+    setRemoving(null)
+    setNotice(t('members.remove.success', { nom: member.nom }))
+    setReloadKey((k) => k + 1)
+  }
+
+  const handleLeft = () => {
+    notifyProjectsChanged()
+    navigate('/projets', { state: { notice: t('members.leave.success', { projet: project?.nom ?? '' }) } })
+  }
+
   const handleRoleSelected = (member, newRole) => {
     if (newRole === member.role) return
     // Un ADMIN qui retire son propre rôle ne pourra pas revenir en arrière : on confirme.
@@ -181,6 +196,23 @@ export default function ProjetMembres() {
               {status === 'ready' ? t('members.count', { count: members.length }) : '…'}
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          {status === 'ready' && (
+            <button
+              type="button"
+              onClick={() => {
+                setNotice('')
+                setRoleError('')
+                setLeaving(true)
+              }}
+              className="btn btn-ghost btn-sm h-10 px-4 gap-2 border border-base-300 text-error hover:bg-error/10"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
+              {t('members.leave.button')}
+            </button>
+          )}
           {canManageMembers(role) && (
             <button
               type="button"
@@ -197,6 +229,7 @@ export default function ProjetMembres() {
               {t('members.addButton')}
             </button>
           )}
+          </div>
         </div>
 
         <ul aria-label={t('members.legendLabel')} className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-base-content/60 mb-8">
@@ -271,7 +304,26 @@ export default function ProjetMembres() {
                       </td>
                     )}
                     <td className="px-5 py-3.5 text-right text-xs text-base-content/50">
-                      {m.id === me ? t('members.you') : null}
+                      {m.id === me ? (
+                        t('members.you')
+                      ) : canManageMembers(role) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotice('')
+                            setRoleError('')
+                            setRemoving(m)
+                          }}
+                          disabled={savingId !== null}
+                          aria-label={t('members.remove.button', { nom: m.nom })}
+                          title={t('members.remove.button', { nom: m.nom })}
+                          className="p-1.5 rounded-field text-base-content/50 hover:text-error hover:bg-error/10 transition-colors disabled:opacity-40"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+                          </svg>
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -286,6 +338,27 @@ export default function ProjetMembres() {
           projectId={id}
           onClose={() => setModalOpen(false)}
           onAdded={handleAdded}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
+
+      {removing && (
+        <RetirerMembreModal
+          projectId={id}
+          member={removing}
+          onClose={() => setRemoving(null)}
+          onRemoved={handleRemoved}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
+
+      {leaving && (
+        <QuitterProjetModal
+          projectId={id}
+          projectName={project?.nom}
+          lastAdmin={role === 'ADMIN' && adminCount === 1}
+          onClose={() => setLeaving(false)}
+          onLeft={handleLeft}
           onUnauthorized={handleUnauthorized}
         />
       )}
