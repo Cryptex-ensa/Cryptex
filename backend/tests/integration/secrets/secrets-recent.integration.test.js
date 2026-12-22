@@ -36,4 +36,25 @@ describe('INTEGRATION - Secrets modifiés récemment avec PostgreSQL', () => {
     expect(recent).toHaveProperty('modifieLe');
     expect(old).not.toHaveProperty('modifieLe');
   });
+
+  const list = (query) => request(app).get(`/projects/${projectId}/secrets${query}`)
+    .set('Authorization', admin.auth);
+  const names = (response) => response.body.secrets.map((s) => s.nom);
+
+  it('recents=true garde seulement les secrets récents', async () => {
+    expect(names(await list('?recents=true'))).toEqual(['A_SIX_JOURS']);
+  });
+
+  it('recents=false renvoie tous les secrets', async () => {
+    expect(names(await list('?recents=false'))).toEqual(['A_SIX_JOURS', 'B_HUIT_JOURS']);
+  });
+
+  it('se combine avec la recherche et l’environnement', async () => {
+    expect(names(await list('?env=DEV&q=huit&recents=true'))).toEqual([]);
+    expect(names(await list('?env=DEV&q=six&recents=true'))).toEqual(['A_SIX_JOURS']);
+  });
+
+  it('répond 400 pour une valeur invalide', async () => {
+    expect((await list('?recents=oui')).status).toBe(400);
+  });
 });
