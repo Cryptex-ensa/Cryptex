@@ -51,7 +51,7 @@ secretsListRouter.get('/:id/secrets', requireAuth, async (request, response, nex
         where: {
           projetId: params.data.id,
           ...(query.data.env ? { environnement: query.data.env } : {}),
-          ...(query.data.q ? { nom: { contains: query.data.q, mode: 'insensitive' } } : {}),
+          ...(query.data.q ? { nom: { contains: query.data.q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } } : {}),
           ...(query.data.recents === 'true' ? { dateModification: { gte: sevenDaysAgo } } : {}),
 
         },
