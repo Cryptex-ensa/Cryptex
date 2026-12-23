@@ -19,10 +19,10 @@ describe('SECURITY - Connexion', () => {
 afterEach(() => {
   resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
 });
-});
-  const password = testPassword;
 
-  beforeAll(async () => {
+const password = testPassword;
+
+beforeAll(async () => {
     await prisma.$connect();
 
     email = uniqueEmail();
@@ -36,7 +36,7 @@ afterEach(() => {
     });
   });
 
- afterAll(async () => {
+afterAll(async () => {
   if (email) {
     await prisma.user.deleteMany({
       where: { email },
