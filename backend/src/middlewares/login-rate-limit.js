@@ -1,12 +1,20 @@
+
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 export const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
+
+  // Même clé IP pour compter et réinitialiser.
+  keyGenerator: (request) => ipKeyGenerator(request.ip),
+
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+
+  // Les connexions réussies ne comptent pas comme des échecs.
   skipSuccessfulRequests: true,
   requestWasSuccessful: (_request, response) => response.statusCode !== 401,
+
   handler: (_request, response) => response.status(429).json({
     error: {
       code: 'TOO_MANY_ATTEMPTS',
@@ -15,6 +23,8 @@ export const loginRateLimit = rateLimit({
   }),
 });
 
+// Réinitialise le compteur pour l'adresse IP concernée.
 export function resetLoginAttempts(request) {
-  loginRateLimit.resetKey(ipKeyGenerator(request.ip));
+  const key = ipKeyGenerator(request.ip);
+  loginRateLimit.resetKey(key);
 }
