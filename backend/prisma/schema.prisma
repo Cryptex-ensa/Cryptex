@@ -114,7 +114,7 @@ model AuditLog {
   projetId       String       @db.Uuid
   auteurId       String       @db.Uuid
   type           AuditAction
-  cible          String       @db.VarChar(255)
+  cible          String       @db.VarChar(320)
   secretId       String?      @db.Uuid
   environnement  Environment?
   detail         String?      @db.Text

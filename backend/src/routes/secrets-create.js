@@ -39,7 +39,8 @@ secretsCreateRouter.post('/:id/secrets', requireAuth, async (request, response, 
           projetId: params.data.id,
           auteurId: request.auth.userId,
           type: 'AJOUT_SECRET',
-          cible: 'secret',
+          cible: body.data.nom,
+          environnement: body.data.env,
           resultat: 'REFUSE',
         } });
         return { forbidden: true };
