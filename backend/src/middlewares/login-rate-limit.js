@@ -5,7 +5,7 @@ export const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
 
-  // Utiliser la même clé IP pour compter et réinitialiser.
+  // Même clé IP pour compter et réinitialiser.
   keyGenerator: (request) => ipKeyGenerator(request.ip),
 
   standardHeaders: 'draft-8',
@@ -27,9 +27,4 @@ export const loginRateLimit = rateLimit({
 export function resetLoginAttempts(request) {
   const key = ipKeyGenerator(request.ip);
   loginRateLimit.resetKey(key);
-}
-
-
-export function resetLoginAttempts(request) {
-  loginRateLimit.resetKey(ipKeyGenerator(request.ip));
 }
