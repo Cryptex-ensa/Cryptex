@@ -50,6 +50,12 @@ model User {
   nom            String         @db.VarChar(120)
   email          String         @unique @db.VarChar(320)
   motDePasseHash String         @db.VarChar(255)
+  // CRY-37 : double authentification TOTP (secret chiffré, dernier pas utilisé contre le rejeu)
+  deuxFacteursActive Boolean    @default(false)
+  totpSecretChiffre  String?    @db.Text
+  totpIv             String?    @db.VarChar(64)
+  totpTag            String?    @db.VarChar(64)
+  totpDernierPas     Int?
   memberships    Membership[]
   auditActions   AuditLog[]
   alertsFor      Alert[]        @relation("DepartedUser")

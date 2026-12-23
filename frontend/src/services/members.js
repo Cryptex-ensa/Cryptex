@@ -32,6 +32,24 @@ export function updateMemberRole(projectId, userId, role) {
   })
 }
 
+/**
+ * DELETE /projects/:id/members/:userId — réservé aux ADMIN.
+ * Réponse 204 ; 409 si c'est le dernier ADMIN du projet.
+ */
+export function removeMember(projectId, userId) {
+  return request(`/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  })
+}
+
+/**
+ * POST /projects/:id/leave — tout membre quitte lui-même le projet.
+ * Réponse 204 ; 409 si l'appelant est le dernier ADMIN.
+ */
+export function leaveProject(projectId) {
+  return request(`/projects/${encodeURIComponent(projectId)}/leave`, { method: 'POST' })
+}
+
 export function canManageMembers(role) {
   return role === 'ADMIN'
 }
