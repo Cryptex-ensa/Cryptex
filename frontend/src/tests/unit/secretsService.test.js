@@ -24,6 +24,16 @@ beforeEach(() => {
 })
 
 describe('services/secrets', () => {
+  it('fetchSecrets ajoute recents=true seulement quand le filtre est demandé (CRY-33)', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(200, { role: 'ADMIN', secrets: [] }))
+    await fetchSecrets(PROJECT_ID, { env: 'DEV', recents: true })
+    await fetchSecrets(PROJECT_ID, { env: 'DEV' })
+    const [withFilter, without] = globalThis.fetch.mock.calls.map(([u]) => new URL(u).searchParams)
+    expect(withFilter.get('recents')).toBe('true')
+    expect(withFilter.get('env')).toBe('DEV')
+    expect(without.has('recents')).toBe(false)
+  })
+
   it('fetchSecrets appelle GET /projects/:id/secrets avec le jeton', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(200, { role: 'ADMIN', secrets: [] }))
 
