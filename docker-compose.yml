@@ -38,6 +38,46 @@ services:
     networks: [backend-net, frontend-net]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+  
+  backend-test-api:
+    build:
+      context: ./backend
+    profiles: ["testing"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cryptex}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}@database:5432/cryptex_test?schema=public
+      JWT_SECRET: test-only-jwt-secret-with-at-least-32-characters
+      ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      CORS_ORIGIN: http://localhost:5173
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
+    networks: [backend-net]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  backend-test-runner:
+    build:
+      context: ./backend
+    profiles: ["testing"]
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cryptex}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}@database:5432/cryptex_test?schema=public
+      JWT_SECRET: test-only-jwt-secret-with-at-least-32-characters
+      ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      E2E_API_URL: http://backend-test-api:3000
+    depends_on:
+      backend-test-api:
+        condition: service_started
+    networks: [backend-net]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    command: ["npm", "test"]
 
   frontend:
     build:
