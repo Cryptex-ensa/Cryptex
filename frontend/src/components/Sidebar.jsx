@@ -31,10 +31,23 @@ function UsersIcon() {
   )
 }
 
-/** Sections d'un projet, affichées sous le projet ouvert (comme Vercel / GitHub). */
+function JournalIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
+    </svg>
+  )
+}
+
+/**
+ * Sections d'un projet, affichées sous le projet ouvert (comme Vercel / GitHub).
+ * adminOnly : la section n'apparaît que si l'utilisateur est ADMIN du projet
+ * (le backend refuse de toute façon les autres rôles).
+ */
 const PROJECT_SECTIONS = [
   { key: 'secrets', path: '', end: true, Icon: KeyIcon },
   { key: 'members', path: '/membres', end: false, Icon: UsersIcon },
+  { key: 'audit', path: '/journal', end: false, Icon: JournalIcon, adminOnly: true },
 ]
 
 function ShieldIcon() {
@@ -182,7 +195,7 @@ export default function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCl
                         aria-label={t('sidebar.projectSections', { nom: project.nom })}
                         className="flex flex-col gap-0.5 mt-0.5 ml-5 pl-3 border-l border-base-300"
                       >
-                        {PROJECT_SECTIONS.map(({ key, path, end, Icon }) => (
+                        {PROJECT_SECTIONS.filter((s) => !s.adminOnly || project.role === 'ADMIN').map(({ key, path, end, Icon }) => (
                           <li key={key}>
                             <NavLink
                               to={`/projets/${project.id}${path}`}
