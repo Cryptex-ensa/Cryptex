@@ -1,16 +1,13 @@
 ﻿import { testPassword } from '../../helpers/auth-test-data.js';
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach,afterEach } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { app } from '../../../src/app.js';
 import { prisma } from '../../../src/services/prisma.js';
 import { env } from '../../../src/config/env.js';
-import {
-  loginRateLimit,
-  resetLoginAttempts,
-} from '../../../src/middlewares/login-rate-limit.js';
+import { resetLoginAttempts } from '../../../src/middlewares/login-rate-limit.js';
 import { uniqueEmail } from '../../helpers/auth-test-data.js';
 
 describe('SECURITY - Connexion', () => {
@@ -18,9 +15,14 @@ describe('SECURITY - Connexion', () => {
   beforeEach(() => {
   resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
 });
-  const password = testPassword;
 
-  beforeAll(async () => {
+afterEach(() => {
+  resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
+});
+
+const password = testPassword;
+
+beforeAll(async () => {
     await prisma.$connect();
 
     email = uniqueEmail();
@@ -34,7 +36,7 @@ describe('SECURITY - Connexion', () => {
     });
   });
 
- afterAll(async () => {
+afterAll(async () => {
   if (email) {
     await prisma.user.deleteMany({
       where: { email },
@@ -79,16 +81,15 @@ describe('SECURITY - Connexion', () => {
     resetLoginAttempts({ ip: '::ffff:127.0.0.1' });
 
     for (let i = 0; i < 5; i++) {
-      const response = await request(app)
+       const response = await request(app)
         .post('/auth/login')
         .send({
           email,
           motDePasse: 'wrong-password',
-        });
+      });
 
-      expect(response.status).toBe(401);
-    }
-
+       expect(response.status).toBe(401);
+  }
     const blocked = await request(app)
       .post('/auth/login')
       .send({

@@ -17,8 +17,8 @@
     "test:unit": "vitest run --configLoader native tests/unit",
     "test:functional": "vitest run --configLoader native tests/functional",
     "test:integration": "vitest run --configLoader native tests/integration",
-    "test:security": "vitest run --configLoader native tests/security",
-    "test:e2e": "vitest run --configLoader native tests/e2e",
+    "test:security": "vitest run --configLoader native tests/security --no-file-parallelism",
+    "test:e2e": "vitest run --configLoader native tests/e2e --no-file-parallelism",
     "test:coverage": "vitest run --configLoader native --coverage --no-file-parallelism"
   },
   "dependencies": {

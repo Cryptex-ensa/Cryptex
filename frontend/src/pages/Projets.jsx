@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
 import CreerProjetModal from '../components/CreerProjetModal'
@@ -38,7 +38,9 @@ export default function Projets() {
   const [projects, setProjects] = useState([])
   const [status, setStatus] = useState('loading')
   const [modalOpen, setModalOpen] = useState(false)
-  const [notice, setNotice] = useState('')
+  const location = useLocation()
+  // message transmis par une autre page (ex. « Vous avez quitté le projet X »)
+  const [notice, setNotice] = useState(location.state?.notice ?? '')
 
   const handleUnauthorized = useCallback(() => {
     logout()
