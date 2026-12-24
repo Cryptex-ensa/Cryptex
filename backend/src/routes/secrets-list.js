@@ -7,6 +7,8 @@ const paramsSchema = z.object({ id: z.uuid() });
 const querySchema = z.object({
   env: z.enum(['DEV', 'TEST', 'PROD']).optional(),
   q: z.string().trim().max(160).optional(),
+  recents: z.enum(['true', 'false']).optional(),
+
 });
 
 export const secretsListRouter = Router();
@@ -50,6 +52,8 @@ secretsListRouter.get('/:id/secrets', requireAuth, async (request, response, nex
           projetId: params.data.id,
           ...(query.data.env ? { environnement: query.data.env } : {}),
           ...(query.data.q ? { nom: { contains: query.data.q, mode: 'insensitive' } } : {}),
+          ...(query.data.recents === 'true' ? { dateModification: { gte: sevenDaysAgo } } : {}),
+
         },
         orderBy: { nom: 'asc' },
         select: { id: true, nom: true, dateModification: true },
