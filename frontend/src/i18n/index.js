@@ -148,6 +148,15 @@ const resources = {
           errorGeneric: 'Une erreur est survenue lors de la création du projet.',
         },
       },
+      alerts: {
+        label: 'Alertes de sécurité',
+        title_one: '{{count}} secret à changer après le départ de {{nom}}',
+        title_other: '{{count}} secrets à changer après le départ de {{nom}}',
+        text: '{{email}} a quitté le projet le {{date}} après avoir révélé ces secrets. Modifiez leur valeur : chaque secret changé disparaît de cette alerte.',
+        secretsLabel: 'Secrets à changer après le départ de {{nom}}',
+        goTo: 'Aller à {{nom}} ({{env}})',
+        none: '{{nom}} a quitté le projet le {{date}} : aucun secret à changer.',
+      },
       audit: {
         link: "Journal d'audit",
         back: 'Retour aux secrets',
@@ -497,6 +506,15 @@ const resources = {
           errorTooLong: 'The project name is too long (160 characters max).',
           errorGeneric: 'An error occurred while creating the project.',
         },
+      },
+      alerts: {
+        label: 'Security alerts',
+        title_one: '{{count}} secret to change after {{nom}} left',
+        title_other: '{{count}} secrets to change after {{nom}} left',
+        text: '{{email}} left the project on {{date}} after revealing these secrets. Change their value: each changed secret disappears from this alert.',
+        secretsLabel: 'Secrets to change after {{nom}} left',
+        goTo: 'Go to {{nom}} ({{env}})',
+        none: '{{nom}} left the project on {{date}}: no secret to change.',
       },
       audit: {
         link: 'Audit log',

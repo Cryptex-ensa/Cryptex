@@ -9,6 +9,7 @@ import SupprimerSecretModal from '../components/SupprimerSecretModal'
 import SecretRow from '../components/SecretRow'
 import { fetchProjects } from '../services/projects'
 import { ENVIRONMENTS, canAddSecret, fetchSecrets } from '../services/secrets'
+import AlertesDepart from '../components/AlertesDepart'
 import { useAuth } from '../hooks/useAuth'
 
 const SEARCH_DELAY_MS = 300
@@ -211,6 +212,8 @@ export default function ProjetDetail() {
           )}
           </div>
         </div>
+
+        <AlertesDepart projectId={id} role={role} refreshKey={reloadKey} onUnauthorized={handleUnauthorized} />
 
         {notice && (
           <p role="status" className="mb-6 px-4 py-3 rounded-field bg-success/10 text-success text-sm">
