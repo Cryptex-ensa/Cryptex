@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { prisma } from '../services/prisma.js';
 import { env } from '../config/env.js';
 import { loginRateLimit, resetLoginAttempts } from '../middlewares/login-rate-limit.js';
+import { signTwoFactorChallenge } from './auth-2fa.js';
 
 const BCRYPT_ROUNDS = 12;
 const MAX_PASSWORD_BYTES = 72;
@@ -94,7 +95,7 @@ authRouter.post('/login', (request, response, next) => {
     const { email, motDePasse } = request.loginInput;
     const user = await prisma.user.findUnique({
       where: { email },
-      select: { id: true, motDePasseHash: true },
+      select: { id: true, motDePasseHash: true, deuxFacteursActive: true },
     });
     const hashToCompare = user?.motDePasseHash ?? await dummyPasswordHash;
     const passwordMatches = await bcrypt.compare(motDePasse, hashToCompare);
@@ -103,6 +104,12 @@ authRouter.post('/login', (request, response, next) => {
       const error = new Error('E-mail ou mot de passe incorrect.');
       error.status = 401;
       return next(error);
+    }
+
+    // CRY-37 : mot de passe correct, mais le code de l'application est encore exigé.
+    if (user.deuxFacteursActive === true) {
+      resetLoginAttempts(request);
+      return response.status(200).json({ deuxFacteurs: true, jetonTemporaire: signTwoFactorChallenge(user.id) });
     }
 
     const jeton = jwt.sign(
