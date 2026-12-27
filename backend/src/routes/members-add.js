@@ -33,7 +33,7 @@ membersAddRouter.post('/:id/members', requireAuth, async (request, response, nex
     const result = await prisma.$transaction(async (transaction) => {
       const project = await transaction.project.findUnique({
         where: { id: params.data.id },
-        select: { id: true },
+        select: { id: true, nom: true },
       });
       if (!project) return { forbidden: true };
 
@@ -58,9 +58,9 @@ membersAddRouter.post('/:id/members', requireAuth, async (request, response, nex
       });
       if (!target) return { unknownUser: true };
 
-        const alreadyMember = await transaction.membership.findUnique({
-          where: { utilisateurId_projetId: { utilisateurId: target.id, projetId: params.data.id } },
-          select: { id: true },
+      const alreadyMember = await transaction.membership.findUnique({
+        where: { utilisateurId_projetId: { utilisateurId: target.id, projetId: params.data.id } },
+        select: { id: true },
       });
       if (alreadyMember) return { alreadyMember: true };
 
@@ -74,6 +74,11 @@ membersAddRouter.post('/:id/members', requireAuth, async (request, response, nex
         cible: target.email,
         detail: `Rôle : ${body.data.role}`,
         resultat: 'REUSSI',
+      } });
+      await transaction.notification.create({ data: {
+        utilisateurId: target.id,
+        type: 'AJOUT_AU_PROJET',
+        message: `Vous avez été ajouté au projet « ${project.nom} » avec le rôle ${body.data.role}.`,
       } });
       return { member: { id: target.id, nom: target.nom, email: target.email, role: body.data.role } };
     });

@@ -85,6 +85,7 @@ describe('UNIT - Ajouter un membre', () => {
       },
       user: { findUnique: userFindUniqueMock },
       auditLog: { create: auditLogCreateMock },
+      notification: { create: vi.fn() },
     }));
   });
 

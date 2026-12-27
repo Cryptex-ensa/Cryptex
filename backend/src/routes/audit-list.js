@@ -5,10 +5,22 @@ import { listAuditActions } from '../services/audit-journal.js';
 import { prisma } from '../services/prisma.js';
 
 const paramsSchema = z.object({ id: z.uuid() });
+const TYPES = [
+  'CREATION_PROJET', 'AJOUT_SECRET', 'MODIFICATION_SECRET', 'SUPPRESSION_SECRET',
+  'REVELATION_SECRET', 'AJOUT_MEMBRE', 'RETRAIT_MEMBRE', 'DEPART_VOLONTAIRE',
+  'CHANGEMENT_ROLE', 'ACCES_PROJET', 'CONSULTATION_JOURNAL',
+];
+
 const querySchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limite: z.coerce.number().int().min(1).max(50).default(50),
-});
+  type: z.enum(TYPES).optional(),
+  auteur: z.uuid().optional(),
+  env: z.enum(['DEV', 'TEST', 'PROD']).optional(),
+  resultat: z.enum(['REUSSI', 'REFUSE']).optional(),
+  du: z.iso.date().optional(),
+  au: z.iso.date().optional(),
+}).refine(({ du, au }) => !du || !au || du <= au);
 
 export const auditListRouter = Router();
 
