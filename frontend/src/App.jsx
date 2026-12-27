@@ -5,6 +5,8 @@ import Connexion from './pages/Connexion'
 import Projets from './pages/Projets'
 import ProjetDetail from './pages/ProjetDetail'
 import ProjetMembres from './pages/ProjetMembres'
+import Securite from './pages/Securite'
+import ProjetJournal from './pages/ProjetJournal'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -30,10 +32,26 @@ export default function App() {
         }
       />
       <Route
+        path="/securite"
+        element={
+          <ProtectedRoute>
+            <Securite />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/projets/:id/membres"
         element={
           <ProtectedRoute>
             <ProjetMembres />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/projets/:id/journal"
+        element={
+          <ProtectedRoute>
+            <ProjetJournal />
           </ProtectedRoute>
         }
       />

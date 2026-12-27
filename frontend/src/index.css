@@ -65,3 +65,132 @@
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+/* ===== Style 3D (accueil, connexion, inscription) ===== */
+
+/* Scène : donne la profondeur à ses enfants. */
+.scene-3d {
+  perspective: 1200px;
+  perspective-origin: 50% 40%;
+}
+
+/* Carte qui s'incline vers la souris (--rx / --ry posés par Tilt3D). */
+.tilt-3d {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+
+/* Couche posée à une certaine hauteur dans la scène. */
+.layer-3d {
+  transform: translateZ(var(--z, 40px));
+  transform-style: preserve-3d;
+}
+
+/* Sol quadrillé en perspective, qui défile doucement vers l'horizon. */
+.grid-floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 70%;
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--color-primary) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-primary) 35%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(600px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(to top, black 10%, transparent 85%);
+  opacity: 0.35;
+  animation: grid-floor-move 6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes grid-floor-move {
+  from { background-position: 0 0; }
+  to { background-position: 0 56px; }
+}
+
+/* Titre en relief (couches d'ombre successives). */
+.text-3d {
+  text-shadow:
+    0 1px 0 color-mix(in oklab, var(--color-base-content) 18%, transparent),
+    0 2px 0 color-mix(in oklab, var(--color-base-content) 14%, transparent),
+    0 3px 0 color-mix(in oklab, var(--color-base-content) 10%, transparent),
+    0 12px 24px rgb(0 0 0 / 0.25);
+}
+
+/* Bouton avec épaisseur : il s'enfonce quand on clique. */
+.btn-3d {
+  --depth: color-mix(in oklab, var(--color-primary) 55%, black);
+  box-shadow:
+    0 4px 0 var(--depth),
+    0 10px 20px rgb(0 0 0 / 0.2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn-3d:hover { transform: translateY(-2px); }
+.btn-3d:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--depth),
+    0 4px 8px rgb(0 0 0 / 0.2);
+}
+
+/* Carte de formulaire posée au-dessus de la page. */
+@utility card-3d {
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--color-base-content) 8%, transparent) inset,
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 12px 24px rgb(0 0 0 / 0.12),
+    0 32px 64px -16px color-mix(in oklab, var(--color-primary) 25%, transparent);
+  transform: translateZ(0);
+}
+
+/* Cube 3D qui tourne. */
+.cube-3d {
+  --size: 64px;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  transform-style: preserve-3d;
+  animation: cube-spin 14s linear infinite;
+}
+.cube-3d > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklab, var(--color-primary) 70%, transparent);
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  backdrop-filter: blur(2px);
+}
+.cube-3d > span:nth-child(1) { transform: translateZ(calc(var(--size) / 2)); }
+.cube-3d > span:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
+.cube-3d > span:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); }
+.cube-3d > span:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
+.cube-3d > span:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--size) / 2)); }
+.cube-3d > span:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
+
+@keyframes cube-spin {
+  from { transform: rotateX(-20deg) rotateY(0deg); }
+  to { transform: rotateX(-20deg) rotateY(360deg); }
+}
+
+/* Flottement léger. */
+.float-3d { animation: float-3d 6s ease-in-out infinite; }
+@keyframes float-3d {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
+}
+
+/* Accessibilité : pas d'animation si l'utilisateur la refuse. */
+@media (prefers-reduced-motion: reduce) {
+  .grid-floor, .cube-3d, .float-3d { animation: none; }
+  .tilt-3d { transform: none; transition: none; }
+  .btn-3d, .btn-3d:hover, .btn-3d:active { transform: none; }
+}
