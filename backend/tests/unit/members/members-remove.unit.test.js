@@ -96,6 +96,7 @@ describe('UNIT - Retirer un membre', () => {
         findUnique: membershipFindUniqueMock,
         count: membershipCountMock,
         delete: membershipDeleteMock,
+        findMany: vi.fn().mockResolvedValue([]),
       },
       auditLog: { create: auditLogCreateMock, findMany: auditLogFindManyMock },
       alert: { create: alertCreateMock },
