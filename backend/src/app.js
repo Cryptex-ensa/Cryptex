@@ -19,6 +19,7 @@ import { membersRoleRouter } from './routes/members-role.js';
 import { membersRemoveRouter } from './routes/members-remove.js';
 import { membersLeaveRouter } from './routes/members-leave.js';
 import { auditListRouter } from './routes/audit-list.js';
+import { notificationsRouter } from './routes/notifications.js';
 import { alertsListRouter } from './routes/alerts-list.js';
 
 export const app = express();
@@ -47,6 +48,7 @@ app.use('/projects', membersRoleRouter);
 app.use('/projects', membersRemoveRouter);
 app.use('/projects', membersLeaveRouter);
 app.use('/projects', auditListRouter);
+app.use('/notifications', notificationsRouter);
 app.use('/projects', alertsListRouter);
 
 app.use(notFoundHandler);

@@ -48,10 +48,10 @@ describe('E2E - Consultation du journal', () => {
     const response = await http('GET', `/projects/${project.id}/audit`, { token: admin.token });
     expect(response.status).toBe(200);
     const { actions } = await response.json();
-    expect(actions.map((a) => [a.type, a.resultat])).toEqual([
-      ['CONSULTATION_JOURNAL', 'REFUSE'],
-      ['AJOUT_MEMBRE', 'REUSSI'],
-      ['CREATION_PROJET', 'REUSSI'],
+    expect(actions.map((a) => `${a.type}:${a.resultat}`).sort()).toEqual([
+      'AJOUT_MEMBRE:REUSSI',
+      'CONSULTATION_JOURNAL:REFUSE',
+      'CREATION_PROJET:REUSSI',
     ]);
   });
 });

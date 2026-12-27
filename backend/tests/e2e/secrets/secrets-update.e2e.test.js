@@ -2,18 +2,20 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 
-import { testPassword } from '../helpers/auth-test-data.js';
-import { prisma } from '../../src/services/prisma.js';
+import { testPassword } from '../../helpers/auth-test-data.js';
+import { prisma } from '../../../src/services/prisma.js';
 
 const API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:3000';
 
-describe('E2E - Parcours complet suppression dâ€™un secret', () => {
+describe('E2E - Parcours complet modification dâ€™un secret', () => {
   let email;
   let token;
   let project;
   let secret;
 
-  const secretName = `E2E_DELETE_${randomUUID()}`;
+  const secretName = `E2E_UPDATE_${randomUUID()}`;
+  const oldValue = `E2E_OLD_${randomUUID()}`;
+  const newValue = `E2E_NEW_${randomUUID()}`;
 
   async function post(path, body, authToken) {
     return fetch(`${API_URL}${path}`, {
@@ -27,10 +29,10 @@ describe('E2E - Parcours complet suppression dâ€™un secret', () => {
   }
 
   beforeAll(async () => {
-    email = `e2e-delete-${randomUUID()}@example.com`;
+    email = `e2e-update-${randomUUID()}@example.com`;
 
     const registration = await post('/auth/register', {
-      nom: 'E2E Delete User',
+      nom: 'E2E Update User',
       email,
       motDePasse: testPassword,
     });
@@ -47,7 +49,7 @@ describe('E2E - Parcours complet suppression dâ€™un secret', () => {
 
     const projectResponse = await post(
       '/projects',
-      { nom: `Projet E2E Delete ${randomUUID()}` },
+      { nom: `Projet E2E Update ${randomUUID()}` },
       token,
     );
 
@@ -58,7 +60,7 @@ describe('E2E - Parcours complet suppression dâ€™un secret', () => {
       `/projects/${project.id}/secrets`,
       {
         nom: secretName,
-        valeur: `E2E_DELETE_VALUE_${randomUUID()}`,
+        valeur: oldValue,
         env: 'DEV',
       },
       token,
@@ -79,6 +81,12 @@ describe('E2E - Parcours complet suppression dâ€™un secret', () => {
 
   afterAll(async () => {
     if (project) {
+      await prisma.notification.deleteMany({
+        where: {
+          utilisateur: { email },
+        },
+      });
+
       await prisma.auditLog.deleteMany({
         where: { projetId: project.id },
       });
@@ -105,49 +113,56 @@ describe('E2E - Parcours complet suppression dâ€™un secret', () => {
     await prisma.$disconnect();
   });
 
-  it('supprime le secret via lâ€™API et retourne HTTP 204', async () => {
+  it('modifie un secret via lâ€™API', async () => {
     const response = await fetch(
       `${API_URL}/projects/${project.id}/secrets/${secret.id}`,
       {
-        method: 'DELETE',
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ valeur: newValue }),
+      },
+    );
+
+    expect(response.status).toBe(200);
+
+    const data = await response.json();
+
+    expect(data.id).toBe(secret.id);
+    expect(data.nom).toBe(secretName);
+    expect(data.env).toBe('DEV');
+    expect(data.modifieLe).toBeDefined();
+  });
+
+  it('retrouve la nouvelle valeur aprÃ¨s modification', async () => {
+    const response = await fetch(
+      `${API_URL}/projects/${project.id}/secrets/${secret.id}/reveal`,
+      {
         headers: { Authorization: `Bearer ${token}` },
       },
     );
 
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(200);
+
+    const data = await response.json();
+
+    expect(data.valeur).toBe(newValue);
+    expect(data.valeur).not.toBe(oldValue);
   });
 
-  it('vÃ©rifie que le secret nâ€™existe plus en base', async () => {
-    const deletedSecret = await prisma.secret.findUnique({
-      where: { id: secret.id },
-    });
-
-    expect(deletedSecret).toBeNull();
-  });
-
-  it('enregistre la suppression dans le journal dâ€™audit', async () => {
+  it('conserve une trace de la modification dans le journal dâ€™audit', async () => {
     const log = await prisma.auditLog.findFirst({
       where: {
         projetId: project.id,
-        type: 'SUPPRESSION_SECRET',
-        cible: secretName,
+        secretId: secret.id,
+        type: 'MODIFICATION_SECRET',
         resultat: 'REUSSI',
       },
     });
 
     expect(log).not.toBeNull();
-  });
-
-  it('retourne HTTP 404 lors dâ€™une deuxiÃ¨me suppression', async () => {
-    const response = await fetch(
-      `${API_URL}/projects/${project.id}/secrets/${secret.id}`,
-      {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-
-    expect(response.status).toBe(404);
   });
 });
 
