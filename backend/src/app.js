@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
 import { authRouter } from './routes/auth.js';
+import { twoFactorRouter } from './routes/auth-2fa.js';
 import { projectsListRouter } from './routes/projects-list.js';
 import { projectsRouter } from './routes/projects.js';
 import { secretsCreateRouter } from './routes/secrets-create.js';
@@ -19,6 +20,7 @@ import { membersRemoveRouter } from './routes/members-remove.js';
 import { membersLeaveRouter } from './routes/members-leave.js';
 import { auditListRouter } from './routes/audit-list.js';
 import { notificationsRouter } from './routes/notifications.js';
+import { alertsListRouter } from './routes/alerts-list.js';
 
 export const app = express();
 
@@ -32,6 +34,7 @@ app.get('/health', (_request, response) => {
 });
 
 app.use('/auth', authRouter);
+app.use('/auth/2fa', twoFactorRouter);
 app.use('/projects', projectsListRouter);
 app.use('/projects', projectsRouter);
 app.use('/projects', secretsCreateRouter);
@@ -46,6 +49,8 @@ app.use('/projects', membersRemoveRouter);
 app.use('/projects', membersLeaveRouter);
 app.use('/projects', auditListRouter);
 app.use('/notifications', notificationsRouter);
+app.use('/projects', alertsListRouter);
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 

@@ -9,6 +9,7 @@ import SupprimerSecretModal from '../components/SupprimerSecretModal'
 import SecretRow from '../components/SecretRow'
 import { fetchProjects } from '../services/projects'
 import { ENVIRONMENTS, canAddSecret, fetchSecrets } from '../services/secrets'
+import AlertesDepart from '../components/AlertesDepart'
 import { useAuth } from '../hooks/useAuth'
 
 const SEARCH_DELAY_MS = 300
@@ -46,12 +47,15 @@ export default function ProjetDetail() {
 
   const envParam = searchParams.get('env')
   const env = ENVIRONMENTS.includes(envParam) ? envParam : 'DEV'
+  // Filtre « Modifiés récemment » gardé dans l'adresse (?recents=true), comme l'onglet.
+  const recents = searchParams.get('recents') === 'true'
+  const listKey = `${env}|${recents}`
 
   const [project, setProject] = useState(null)
   const [role, setRole] = useState(null)
   const [secrets, setSecrets] = useState([])
-  // environnement des secrets actuellement chargés (évite d'afficher ceux de l'onglet précédent)
-  const [loadedEnv, setLoadedEnv] = useState(null)
+  // onglet et filtre des secrets actuellement chargés (évite d'afficher l'ancienne liste)
+  const [loadedKey, setLoadedKey] = useState(null)
   const [status, setStatus] = useState('loading')
   const [search, setSearch] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -91,11 +95,11 @@ export default function ProjetDetail() {
 
   useEffect(() => {
     let cancelled = false
-    fetchSecrets(id, { env, q: debouncedSearch })
+    fetchSecrets(id, { env, q: debouncedSearch, recents })
       .then((data) => {
         if (cancelled) return
         setSecrets(data.secrets)
-        setLoadedEnv(env)
+        setLoadedKey(`${env}|${recents}`)
         setRole(data.role)
         setStatus('ready')
       })
@@ -108,11 +112,21 @@ export default function ProjetDetail() {
     return () => {
       cancelled = true
     }
-  }, [id, env, debouncedSearch, reloadKey, handleUnauthorized])
+  }, [id, env, recents, debouncedSearch, reloadKey, handleUnauthorized])
+
+  const listParams = (nextEnv, nextRecents) => ({
+    ...(nextEnv === 'DEV' ? {} : { env: nextEnv }),
+    ...(nextRecents ? { recents: 'true' } : {}),
+  })
 
   const selectEnv = (next) => {
     setNotice('')
-    setSearchParams(next === 'DEV' ? {} : { env: next }, { replace: true })
+    setSearchParams(listParams(next, recents), { replace: true })
+  }
+
+  const toggleRecents = () => {
+    setNotice('')
+    setSearchParams(listParams(env, !recents), { replace: true })
   }
 
   const handleCreated = (secret) => {
@@ -120,7 +134,7 @@ export default function ProjetDetail() {
     setSearch('')
     setNotice(t('secrets.add.success', { nom: secret.nom, env: secret.env }))
     if (secret.env !== env) {
-      setSearchParams(secret.env === 'DEV' ? {} : { env: secret.env }, { replace: true })
+      setSearchParams(listParams(secret.env, recents), { replace: true })
     } else {
       setReloadKey((k) => k + 1)
     }
@@ -164,7 +178,7 @@ export default function ProjetDetail() {
   const canAddSomewhere = role && ENVIRONMENTS.some((e) => canAddSecret(role, e))
   const isSearching = debouncedSearch.trim().length > 0
   // Pendant un changement d'onglet, on montre « Chargement » plutôt que la liste de l'ancien environnement.
-  const listStatus = status === 'ready' && loadedEnv !== env ? 'loading' : status
+  const listStatus = status === 'ready' && loadedKey !== listKey ? 'loading' : status
 
   return (
     <AppLayout>
@@ -186,6 +200,14 @@ export default function ProjetDetail() {
             </svg>
             {t('members.link')}
           </Link>
+          {role === 'ADMIN' && (
+            <Link to={`/projets/${id}/journal`} className="btn btn-ghost btn-sm h-10 px-4 gap-2 border border-base-300">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
+              </svg>
+              {t('audit.link')}
+            </Link>
+          )}
           {canAddSomewhere && (
             <button
               type="button"
@@ -203,6 +225,8 @@ export default function ProjetDetail() {
           )}
           </div>
         </div>
+
+        <AlertesDepart projectId={id} role={role} refreshKey={reloadKey} onUnauthorized={handleUnauthorized} />
 
         {notice && (
           <p role="status" className="mb-6 px-4 py-3 rounded-field bg-success/10 text-success text-sm">
@@ -228,6 +252,24 @@ export default function ProjetDetail() {
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            aria-pressed={recents}
+            onClick={toggleRecents}
+            title={t('secrets.recentFilterHint')}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium border rounded-field transition-colors ${
+              recents
+                ? 'bg-primary/10 border-primary text-primary'
+                : 'bg-base-100 border-base-300 text-base-content/70 hover:text-base-content'
+            }`}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            {t('secrets.recentFilter')}
+          </button>
           <input
             type="search"
             value={search}
@@ -235,8 +277,9 @@ export default function ProjetDetail() {
             maxLength={160}
             placeholder={t('secrets.searchPlaceholder')}
             aria-label={t('secrets.searchLabel')}
-            className="w-full sm:w-64 px-3.5 py-2 bg-base-100 border border-base-300 text-sm placeholder:text-base-content/40 focus:outline-none focus:border-primary transition-colors rounded-field"
+            className="flex-1 sm:flex-none w-full sm:w-64 px-3.5 py-2 bg-base-100 border border-base-300 text-sm placeholder:text-base-content/40 focus:outline-none focus:border-primary transition-colors rounded-field"
           />
+          </div>
         </div>
 
         <div role="tabpanel" className="bg-base-100 border border-base-300 rounded-box">
@@ -251,9 +294,18 @@ export default function ProjetDetail() {
           {listStatus === 'ready' && secrets.length === 0 && (
             <div className="px-5 py-10 text-center">
               <p className="font-semibold mb-1">
-                {isSearching ? t('secrets.noMatch') : t('secrets.emptyTitle', { env })}
+                {isSearching
+                  ? t('secrets.noMatch')
+                  : recents
+                    ? t('secrets.noRecent', { env })
+                    : t('secrets.emptyTitle', { env })}
               </p>
-              {!isSearching && (
+              {recents && !isSearching && (
+                <button type="button" onClick={toggleRecents} className="text-sm text-primary hover:underline">
+                  {t('secrets.showAll')}
+                </button>
+              )}
+              {!isSearching && !recents && (
                 <p className="text-sm text-base-content/60">
                   {canAddSecret(role, env) ? t('secrets.emptyTextCanAdd') : t('secrets.emptyTextReadOnly')}
                 </p>

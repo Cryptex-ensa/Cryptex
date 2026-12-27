@@ -8,11 +8,13 @@ export const REVEAL_DURATION_MS = 30_000
 /**
  * GET /projects/:id/secrets
  * Réponse : { role, secrets: [{ id, nom, modifieLe? }] } — jamais la valeur.
+ * recents : seulement les secrets modifiés ces 7 derniers jours (?recents=true).
  */
-export function fetchSecrets(projectId, { env, q } = {}) {
+export function fetchSecrets(projectId, { env, q, recents = false } = {}) {
   const params = new URLSearchParams()
   if (env) params.set('env', env)
   if (q && q.trim()) params.set('q', q.trim())
+  if (recents) params.set('recents', 'true')
   const query = params.toString()
   return request(`/projects/${encodeURIComponent(projectId)}/secrets${query ? `?${query}` : ''}`)
 }

@@ -235,3 +235,60 @@ test.describe('Changer un rôle (CRY-29)', () => {
     await expect(page.getByRole('combobox')).toHaveCount(0)
   })
 })
+
+test.describe('Retirer un membre (CRY-30) et quitter un projet (CRY-31)', () => {
+  test('un ADMIN retire un membre, qui perd réellement l’accès', async ({ page, request }) => {
+    const admin = await creerCompte(request, 'Admin E2E')
+    const membre = await creerCompte(request, 'Membre E2E')
+    const projet = await creerProjet(request, admin, unique('Projet'))
+    await ajouterMembreApi(request, admin, projet.id, membre, 'DEVELOPPEUR')
+    await seConnecter(page, admin)
+    await page.goto(`/projets/${projet.id}/membres`)
+
+    await page.getByRole('button', { name: 'Retirer Membre E2E du projet' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer' }).click()
+    await expect(page.getByRole('status')).toHaveText('Membre E2E a été retiré(e) du projet.')
+    await expect(lignes(page)).toHaveCount(1)
+    await page.reload()
+    await expect(lignes(page)).toHaveCount(1)
+
+    // L'ancien membre ne voit plus le projet et n'y a plus accès.
+    await page.evaluate(() => localStorage.clear())
+    await seConnecter(page, membre)
+    await expect(page.getByRole('main').getByRole('link', { name: projet.nom })).toHaveCount(0)
+    await page.goto(`/projets/${projet.id}/membres`)
+    await expect(page.getByText(/accès refusé/i)).toBeVisible()
+  })
+
+  test('un membre quitte le projet et revient sur « Vos projets »', async ({ page, request }) => {
+    const admin = await creerCompte(request, 'Admin E2E')
+    const membre = await creerCompte(request, 'Membre E2E')
+    const projet = await creerProjet(request, admin, unique('Projet'))
+    await ajouterMembreApi(request, admin, projet.id, membre, 'LECTEUR')
+    await seConnecter(page, membre)
+    await page.goto(`/projets/${projet.id}/membres`)
+
+    await page.getByRole('button', { name: 'Quitter le projet' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Quitter' }).click()
+
+    await expect(page).toHaveURL(/\/projets$/)
+    await expect(page.getByRole('status')).toHaveText(`Vous avez quitté le projet ${projet.nom}.`)
+    await expect(page.getByRole('link', { name: projet.nom })).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('link', { name: projet.nom })).toHaveCount(0)
+  })
+
+  test('le dernier Admin ne peut pas quitter le projet', async ({ page, request }) => {
+    const admin = await creerCompte(request, 'Admin E2E')
+    const projet = await creerProjet(request, admin, unique('Projet'))
+    await seConnecter(page, admin)
+    await page.goto(`/projets/${projet.id}/membres`)
+
+    await page.getByRole('button', { name: 'Quitter le projet' }).click()
+    const dialog = page.getByRole('alertdialog')
+    await expect(dialog.getByRole('alert')).toHaveText(/nommez un autre Admin/i)
+    await expect(dialog.getByRole('button', { name: 'Quitter' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Annuler' }).click()
+    await expect(lignes(page)).toHaveCount(1)
+  })
+})

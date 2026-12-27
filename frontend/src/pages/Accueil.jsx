@@ -4,20 +4,16 @@ import Header from '../components/Header'
 import DataChip from '../components/DataChip'
 import RadarIllustration from '../components/RadarIllustration'
 import MarqueeStrip from '../components/MarqueeStrip'
+import Tilt3D from '../components/Tilt3D'
+import Cube3D from '../components/Cube3D'
 
 export default function Accueil() {
   const { t } = useTranslation()
 
   return (
     <div className="min-h-screen bg-base-200 text-base-content overflow-hidden relative">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
-      />
+      <div aria-hidden="true" className="grid-floor" />
+      <div aria-hidden="true" className="pointer-events-none absolute -top-32 left-1/3 w-[36rem] h-[36rem] rounded-full bg-primary/10 blur-3xl" />
 
       <Header />
 
@@ -28,7 +24,7 @@ export default function Accueil() {
             {t('home.badge')}
           </div>
 
-          <h1 className="text-5xl sm:text-6xl font-bold leading-[1.05] mb-6">
+          <h1 className="text-3d text-5xl sm:text-6xl font-bold leading-[1.05] mb-6">
             {t('home.titleLine1')}
             <br />
             <span className="text-primary">{t('home.titleLine2')}</span>
@@ -39,26 +35,41 @@ export default function Accueil() {
           </p>
 
           <div className="flex flex-wrap gap-3">
-            <Link to="/inscription" className="btn btn-primary rounded-full px-6 gap-2">
+            <Link to="/inscription" className="btn btn-primary btn-3d rounded-full px-6 gap-2">
               {t('home.createAccount')}
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </Link>
-            <Link to="/connexion" className="btn btn-outline rounded-full px-6">
+            <Link to="/connexion" className="btn btn-outline btn-3d rounded-full px-6">
               {t('nav.login')}
             </Link>
           </div>
         </div>
 
-        <div className="relative hidden lg:block h-[420px]">
-          <RadarIllustration />
+        <Tilt3D className="relative hidden lg:block h-[420px]" max={12}>
+          <div className="relative w-full h-full" style={{ transformStyle: 'preserve-3d' }}>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="h-[380px] w-[380px] rounded-full bg-primary/5 border border-base-300 shadow-2xl" />
+            </div>
+            <div className="absolute inset-0 layer-3d" style={{ '--z': '30px' }}>
+              <RadarIllustration />
+            </div>
 
-          <DataChip className="top-6 right-4">AES-256-GCM</DataChip>
-          <DataChip className="top-40 -right-2">JWT · HS256</DataChip>
-          <DataChip className="bottom-10 right-10">ENV: production</DataChip>
-          <DataChip className="bottom-0 left-2">role: admin</DataChip>
-        </div>
+            <div className="layer-3d absolute inset-0" style={{ '--z': '90px' }}>
+              <DataChip className="top-6 right-4">AES-256-GCM</DataChip>
+              <DataChip className="bottom-0 left-2">role: admin</DataChip>
+            </div>
+            <div className="layer-3d absolute inset-0" style={{ '--z': '60px' }}>
+              <DataChip className="top-40 -right-2">JWT · HS256</DataChip>
+              <DataChip className="bottom-10 right-10">ENV: production</DataChip>
+            </div>
+
+            <div className="layer-3d absolute top-4 left-6 float-3d" style={{ '--z': '120px' }}>
+              <Cube3D size={56} />
+            </div>
+          </div>
+        </Tilt3D>
       </div>
 
       <div className="relative z-10">
