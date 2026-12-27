@@ -1,8 +1,8 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { testPassword } from '../helpers/auth-test-data.js';
-import { prisma } from '../../src/services/prisma.js';
+import { testPassword } from '../../helpers/auth-test-data.js';
+import { prisma } from '../../../src/services/prisma.js';
 
 const API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:3000';
 
